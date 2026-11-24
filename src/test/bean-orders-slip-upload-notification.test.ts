@@ -25,4 +25,10 @@ describe('bean order slip upload notification', () => {
     expect(confirm).toContain('scheduleBeanOrderPaymentNotification');
     expect(confirm).not.toMatch(/notifyBeanOrderPaymentConfirmed[\s\S]*after\(/);
   });
+
+  test('uploadBeanOrderSlip schedules payment notification once', () => {
+    const source = fs.readFileSync(ACTIONS, 'utf8');
+    const upload = extractFunctionSource(source, 'uploadBeanOrderSlip');
+    expect(upload.split('scheduleBeanOrderPaymentNotification').length - 1).toBe(1);
+  });
 });

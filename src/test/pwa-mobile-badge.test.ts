@@ -50,6 +50,23 @@ describe('mobile home-screen badge (sw.js)', () => {
     );
   });
 
+  test('bean order pushes reuse a stable tag so slip upload does not stack two banners', () => {
+    expect(sw).toContain('function isBeanOrderPushPayload');
+    expect(sw).toContain("payload.kind === 'bean_order_payment_confirmed'");
+    expect(sw).toMatch(
+      /if \([\s\S]*isBeanOrderPushPayload\(payload\)[\s\S]*\) \{\s*return baseTag;/,
+    );
+  });
+
+  test('SW treats a visible PWA window as open even when it is not focused', () => {
+    expect(sw).toMatch(
+      /hasVisibleWindowClient[\s\S]*visibilityState === 'visible'/,
+    );
+    expect(sw).not.toMatch(
+      /visibilityState === 'visible' && client\.focused/,
+    );
+  });
+
   test('warms notification icon assets into cache before showNotification', () => {
     expect(sw).toContain('function ensureNotificationAssetCached');
     expect(sw).toContain('function warmNotificationAssets');

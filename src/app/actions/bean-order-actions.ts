@@ -236,6 +236,8 @@ async function loadInventoryNames(ids: string[]): Promise<Map<string, string>> {
 
 function revalidateBeanOrders(locale = 'th', orderId?: string) {
   scheduleProactiveInsightEvaluation('bean_order_update');
+  revalidatePath(`/${locale}`);
+  revalidatePath(`/${locale}/home`);
   revalidatePath(`/${locale}/bean-orders`);
   if (orderId) {
     revalidatePath(`/${locale}/bean-orders/${orderId}`);

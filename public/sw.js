@@ -119,10 +119,23 @@ function isProactiveInsightPayload(payload) {
   return payload.kind === 'proactive_insight';
 }
 
-/** Scheduled digests reuse stable tags so duplicate deliveries replace instead of stack. */
+function isBeanOrderPushPayload(payload) {
+  return (
+    payload.kind === 'bean_order_delivered' ||
+    payload.kind === 'bean_order_shipped' ||
+    payload.kind === 'bean_order_payment_confirmed' ||
+    payload.kind === 'bean_order_created'
+  );
+}
+
+/** Digests and bean-order events reuse a stable tag so duplicate deliveries replace instead of stack. */
 function resolvePushNotificationTag(payload, fallbackTag) {
   const baseTag = payload.tag || fallbackTag;
-  if (isDailyReportPayload(payload) || isProactiveInsightPayload(payload)) {
+  if (
+    isDailyReportPayload(payload) ||
+    isProactiveInsightPayload(payload) ||
+    isBeanOrderPushPayload(payload)
+  ) {
     return baseTag;
   }
   return `${baseTag}-${Date.now()}`;
@@ -272,9 +285,7 @@ async function hasVisibleWindowClient() {
     type: 'window',
     includeUncontrolled: true,
   });
-  return windowClients.some(
-    (client) => client.visibilityState === 'visible' && client.focused,
-  );
+  return windowClients.some((client) => client.visibilityState === 'visible');
 }
 
 /** Morning cron digests must always surface in the OS tray (iOS/Android). */

@@ -23,15 +23,18 @@ import { scheduleIdleWork } from '@/lib/schedule-idle-work';
 import { warmRouteNavigation } from '@/lib/warm-route-navigation';
 import { cn } from '@/lib/utils';
 import { mergeBeanOrderCreatedPatches } from '@/lib/bean-orders/created-list-snapshot';
+import { applyBeanOrderSlipPatches } from '@/lib/bean-orders/slip-list-snapshot';
 import {
   applyBeanOrderDeliveredPatch,
   consumeBeanOrderDeliveredPatch,
 } from '@/lib/bean-orders/delivered-notify-snapshot';
 
 function applyLocalOrderPatches(rows: BeanOrderListRow[]): BeanOrderListRow[] {
-  return applyBeanOrderDeliveredPatch(
-    mergeBeanOrderCreatedPatches(rows),
-    consumeBeanOrderDeliveredPatch(),
+  return applyBeanOrderSlipPatches(
+    applyBeanOrderDeliveredPatch(
+      mergeBeanOrderCreatedPatches(rows),
+      consumeBeanOrderDeliveredPatch(),
+    ),
   );
 }
 

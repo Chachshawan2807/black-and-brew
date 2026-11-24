@@ -60,6 +60,8 @@ import { LoadingIcon } from '@/components/ui/loading-icon';
 import { cn } from '@/lib/utils';
 import { APP_MODAL_ABOVE_FAB_Z_INDEX } from '@/lib/floating-action-layout';
 import { stashBeanOrderDeliveredPatch } from '@/lib/bean-orders/delivered-notify-snapshot';
+import { stashBeanOrderSlipPatch } from '@/lib/bean-orders/slip-list-snapshot';
+import { invalidateBeanOrdersOverlayCache } from '@/lib/secretary/overlay-data-cache';
 
 type Props = {
   order: BeanOrderDetail;
@@ -155,6 +157,8 @@ export default function BeanOrderDetailClient({
       return;
     }
 
+    stashBeanOrderSlipPatch(order.id, result.uploadedAt ?? new Date().toISOString());
+    invalidateBeanOrdersOverlayCache();
     goToBeanOrderList(replacingSlip ? 'เปลี่ยนสลิปแล้ว' : 'อัปโหลดสลิปแล้ว');
   }
 

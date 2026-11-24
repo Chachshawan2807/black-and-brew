@@ -46,6 +46,7 @@ import {
   stashBeanOrderCreatedPatch,
 } from '@/lib/bean-orders/created-list-snapshot';
 import { invalidateBeanOrdersOverlayCache } from '@/lib/secretary/overlay-data-cache';
+import { stashBeanOrderSlipPatch } from '@/lib/bean-orders/slip-list-snapshot';
 import { navigateWithViewTransition } from '@/lib/view-transition';
 import { PageTitle } from '@/components/ui/page-title';
 import { mergeCustomerAddressProfiles } from '@/lib/bean-orders/customer-address-persist';
@@ -968,6 +969,10 @@ function BeanOrderFormClientReady({
 
     setSaving(false);
     if (isEdit && orderId) {
+      if (pendingSlipFile) {
+        stashBeanOrderSlipPatch(orderId, new Date().toISOString());
+        invalidateBeanOrdersOverlayCache();
+      }
       if (shipmentFlashMessage) {
         sessionStorage.setItem('bb-bean-order-flash', shipmentFlashMessage);
         navigateWithViewTransition(router.push, `/${locale}/bean-orders/${orderId}`);
