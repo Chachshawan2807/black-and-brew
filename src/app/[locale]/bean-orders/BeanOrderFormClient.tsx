@@ -36,6 +36,7 @@ import {
   ThaiPostalAddressSection,
 } from '@/app/[locale]/bean-orders/_components/ThaiPostalAddressSection';
 import {
+  emptyThaiPostalAddress,
   type ThaiPostalAddressValue,
 } from '@/lib/bean-orders/address';
 import {
