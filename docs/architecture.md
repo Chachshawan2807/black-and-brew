@@ -1,6 +1,6 @@
 # Architecture BLACKANDBREW ERP
 
-> Version: 9.4 | Last Updated: 2026-09-04 | Stack: Next.js 16.2.4 + React 19.2.4 + Supabase
+> Version: 9.4 | Keeper sync: 2026-12-13 | Stack: Next.js 16.2.4 + React 19.2.4 + Supabase | Doc index: [README.md](./README.md)
 
 ---
 
@@ -215,6 +215,18 @@ schedule-grid-cell-a11y.ts schedule grid cell keyboard/a11y metadata
 inventory-grid-cell-blur.ts mobile blur/commit scheduling for inventory cells
 ```
 
+### Schedule grid UI split (v9.4+, colocated `_components/`)
+
+```text
+grid-layout.ts          SCHEDULE_GRID_TEMPLATE, SCHEDULE_TABLE_MIN_WIDTH
+schedule-grid-constants.ts  SCHEDULE_GRID_ROW_STYLE → gridTemplateColumns
+ScheduleClient.tsx      holiday row, crosshair column headers (scheduleCrosshairColumnHeaderClass), week navigation, grid shell
+ScheduleSortableEmployeeRow.tsx  @dnd-kit row; LAYOUT_DRAG_SPRING; shift cells (getScheduleShiftCellAriaLabel); crosshair cells (scheduleCrosshairCellClass)
+ScheduleShiftPickerPortal.tsx + hooks/lib shift-picker-* (hub: AGENTS.md schedule-shift-picker-standard)
+```
+
+Source-wiring Vitest suites must reference the file that owns each helper (not only `ScheduleClient.tsx`). See **DEC-093** in `docs/memory.md`.
+
 ### Inventory Realtime Context (v8.6)
 
 ```text
@@ -360,3 +372,19 @@ HomePage → loadSecretaryBoard() → fetchSecretarySnapshot()
 | CSS utilities | `globals.css` `@layer utilities` | `animate-in`, `fade-in`, `zoom-in-95`, `slide-*` |
 
 Constraint: Motion changes opacity/transform only no layout position or dimension changes on desktop/mobile.
+
+---
+
+## 9. Verification & test execution
+
+| Layer | Command |
+| ----- | ------- |
+| Lint | `npm run lint` (`eslint --max-warnings 0`) |
+| Types | `npm run typecheck` |
+| Unit/integration | Vitest 4.x, `src/test/setup.ts`, jsdom; `include: src/**/*.{test,spec}.{ts,tsx}` |
+| Full suite | `npm run test` (may hang during discovery on some Windows dev machines) |
+| Sharded suite | `npm run test -- --shard=1/4 --maxWorkers=2` through `4/4` (equivalent coverage when all pass) |
+| Domain bundles | `npm run test:notifications`, `npm run test:schedule-shift-picker` |
+| Production compile | `npm run build` |
+
+Agents: follow TDD in `docs/SOP.md`; regression matrix in `docs/refactor-regression-checklist.md`.

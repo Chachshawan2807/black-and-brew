@@ -1,12 +1,25 @@
 # Memory Log BLACKANDBREW ERP
 
-> Version: 9.4 | Last Updated: 2026-09-04 | Purpose: Recent architecture decisions agents must not undo
+> Version: 9.4 | Keeper sync: 2026-12-13 | Purpose: Recent architecture decisions agents must not undo | Index: [README.md](./README.md)
 
 Older decisions live in git history and `docs/changelog.md` (trimmed). Query **codebase-memory-mcp** (`search_graph`, `trace_path`) before broad file reads.
 
 ---
 
 ## Active Decisions
+
+### DEC-093: Schedule grid colocation + agent doc/test hygiene (2026-12)
+
+- Date: December 2026
+- Context: `ScheduleClient.tsx` grew large; employee rows, DnD motion, and shift-cell a11y live in `ScheduleSortableEmployeeRow.tsx`. Grid column template flows through `schedule-grid-constants.ts` (`SCHEDULE_GRID_ROW_STYLE`). Lint enforces zero ESLint warnings; Vitest full `run` may hang on some Windows hosts.
+- Decision:
+  1. **UI ownership:** Holiday row + week shell + column crosshair headers in `ScheduleClient.tsx`; per-employee row DnD, `LAYOUT_DRAG_SPRING`, `getScheduleShiftCellAriaLabel`, `scheduleCrosshairCellClass` in `ScheduleSortableEmployeeRow.tsx`.
+  2. **Wiring tests:** `schedule-grid-a11y.test.ts`, `ios-scroll-export.test.ts`, `motion-presets-consolidation.test.ts` assert the file that actually imports each helper (do not require dead imports in `ScheduleClient.tsx` only).
+  3. **CI:** `npm run lint` with `--max-warnings 0`; prefer Vitest `--shard=N/4 --maxWorkers=2` when unsharded `npm run test` stalls.
+  4. **Docs:** Keeper index at `docs/README.md`; hubs in `docs/agents/domain.md`.
+  5. **Bean order paste:** `parse-share-text.ts` must not treat the line after empty `เบอร์:` as phone (address line).
+- Impact: `docs/architecture.md`, `PROJECT_MAP.md`, `docs/context.md`, `docs/SOP.md`, `docs/refactor-regression-checklist.md`, `docs/changelog.md`, `docs/adr/0002-schedule-grid-colocation.md`.
+- Evidence: four green shards Dec 2026; `npm run lint` clean.
 
 ### DEC-091: Final AI chat/tools legacy removal (v9.4)
 

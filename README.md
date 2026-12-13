@@ -60,6 +60,11 @@
 | **Tailwind CSS 4** | ระบบสไตล์ เลย์เอาต์ และธีมสว่าง/มืด (`next-themes`) |
 | **Zod** | ตรวจสอบข้อมูลนำเข้าใน Server Actions และ API routes |
 
+## สำหรับนักพัฒนาและ AI agents
+
+- ดัชนีเอกสารทั้งหมด (keepers, hubs, คำสั่ง lint/test/build): [docs/README.md](docs/README.md)
+- กฎบังคับของ agent: [AGENTS.md](AGENTS.md) · คำศัพท์โปรเจกต์: [docs/context.md](docs/context.md) · แผนที่ repo: [PROJECT_MAP.md](PROJECT_MAP.md)
+
 ## 📄 License
 
 สงวนลิขสิทธิ์ ซอฟต์แวร์ภายในองค์กร **BLACK AND BREW** ห้ามนำไปใช้ แจกจ่าย หรือเผยแพร่โดยไม่ได้รับอนุญาต

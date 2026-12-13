@@ -1,6 +1,6 @@
 # Database Schema BLACKANDBREW ERP
 
-> Version: 9.4 | Last Updated: 2026-09-04 | Engine: Supabase PostgreSQL
+> Version: 9.4 | Keeper sync: 2026-12-13 | Engine: Supabase PostgreSQL | Index: [README.md](./README.md)
 
 ---
 

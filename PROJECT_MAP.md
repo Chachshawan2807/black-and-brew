@@ -1,6 +1,6 @@
 # PROJECT_MAP BLACK-AND-BREW ERP
 
-> Generated: 2026-09-04 (GMT+7) | Version: 9.4
+> Keeper sync: 2026-12-13 (GMT+7) | Version: 9.4 | Doc index: [docs/README.md](docs/README.md)
 
 Agent navigation: prefer **codebase-memory-mcp** (`search_graph`, `trace_path`) over reading this file wholesale. Canonical agent rules: `AGENTS.md`.
 
@@ -30,9 +30,9 @@ Agent navigation: prefer **codebase-memory-mcp** (`search_graph`, `trace_path`) 
 | Route | Shell | Client / feature UI |
 | --- | :--- | --- |
 | `/` | `src/app/page.tsx` | redirect → `/th` |
-| `/[locale]`, `/[locale]/home` | `page.tsx` → `home/page.tsx` | `HomeClient.tsx`, `home/_components/*` (operational task board, overlays) |
+| `/[locale]`, `/[locale]/home` | `page.tsx` → `home/page.tsx` | `HomeClient.tsx`, `home/page.tsx` (`clockEpochMs` server snapshot for shift pane), `home/_components/*` |
 | `/[locale]/dashboard` | `dashboard/page.tsx` | `_components/LiveShiftList.tsx`, `MonthlyRoster.tsx` |
-| `/[locale]/schedule` | `schedule/page.tsx` | `ScheduleClient.tsx`, `_components/ScheduleToolbar.tsx`, `ShiftSettingsModal.tsx` |
+| `/[locale]/schedule` | `schedule/page.tsx` | `ScheduleClient.tsx` (holidays, week chrome); `_components/ScheduleSortableEmployeeRow.tsx` (DnD + shift cells); `ScheduleToolbar.tsx`, `ScheduleShiftPickerPortal.tsx`, `ScheduleManagementModal.tsx`, `ShiftSettingsModal.tsx` |
 | `/[locale]/inventory` | `inventory/page.tsx` | `InventoryClient.tsx`, `_components/*` |
 | `/[locale]/inventory/count` | `count/page.tsx` | `InventoryCountClient.tsx` |
 | `/[locale]/inventory/accuracy` | `accuracy/page.tsx` | `_components/AccuracyGauge.tsx` |
@@ -137,8 +137,8 @@ Key suites: `dashboard-data-loading.test.ts`, `inventory-grid-performance.test.t
 | next-intl | ^4.11.0 |
 | next-themes | ^0.4 |
 | tailwindcss | ^4 |
-| vitest | ^4.1.6 |
+| vitest | ^4.1.12 |
 
 ---
 
-> Run `npm test` and `npm run build` before shipping. Re-index codebase-memory-mcp after structural changes.
+> **Pre-ship:** `npm run lint` · `npm run typecheck` · four Vitest shards (`npm run test -- --shard=1/4` … `4/4`, `--maxWorkers=2`) or green full `npm run test` · `npm run build`. Re-index codebase-memory-mcp after structural changes (`npm run graph:sync`).

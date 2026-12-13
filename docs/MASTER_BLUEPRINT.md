@@ -1,6 +1,6 @@
 # Black-and-Brew ERP: MASTER BLUEPRINT [R1]
 
-> Version: 9.4 | Last Updated: 2026-09-04 | Canonical blueprint (root `MASTER_BLUEPRINT.md` is a redirect stub only)
+> Version: 9.4 | Keeper sync: 2026-12-13 | Canonical blueprint (root `MASTER_BLUEPRINT.md` is a redirect stub only) | Index: [README.md](./README.md)
 
 ## Architectural Core
 
@@ -19,8 +19,9 @@ The system is built on Next.js 16.2.4 (Turbopack) and Supabase, prioritizing vis
 ### 2. Interaction Engine: Precision DnD
 
 - Library: `dnd-kit` `PointerSensor` (distance: 5px), `KeyboardSensor`, `closestCorners`.
+- Schedule employee rows: `ScheduleSortableEmployeeRow.tsx` (`LAYOUT_DRAG_SPRING` from `motion-presets.ts`).
 - Feedback: row `scale: 1.02` / `opacity: 0.8`; card `scale: 1.05` / `opacity: 0.7`; z-index `100`.
-- Physics: Framer Motion `layout` with `stiffness: 300`, `damping: 30`.
+- Physics: Framer Motion `layout` with `stiffness: 300`, `damping: 30` (schedule row layout uses shared `LAYOUT_DRAG_SPRING` preset).
 
 ### 3. Data Integrity: Service Role Protocol
 

@@ -21,7 +21,9 @@ Quick reference for smoke testing after each refactor PR.
 | Tooltips | HintTooltip on FAB/toolbar icons (hover + keyboard focus) |
 | Nielsen quick pass | N1 feedback on async; N2 no raw DB errors; N3 cancel/undo; N5 confirm destructive; N9 `toUserFacingError`; see `AGENTS.md` nielsen-usability-heuristics-standard |
 
-**Automated:** `npm run lint && npm run test && npm run build`
+**Automated:** `npm run lint && npm run typecheck && npm run build`
+
+**Vitest (full repo):** `npm run test -- --shard=1/4 --maxWorkers=2` (repeat through `4/4`), or `npm run test` when it completes reliably. Unsharded `npm run test` may hang at `RUN` on some Windows dev machines.
 
 **Targeted (v8.6):** `npm test -- inventory-count-accuracy inventory-in-out-theoretical inventory-quick-bulk inventory-quick-action-draft`
 

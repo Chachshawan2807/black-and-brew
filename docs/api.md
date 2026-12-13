@@ -1,6 +1,6 @@
 # API Reference BLACKANDBREW ERP
 
-> Version: 9.4 | Last Updated: 2026-09-04
+> Version: 9.4 | Keeper sync: 2026-12-13 | Index: [README.md](./README.md)
 
 ---
 

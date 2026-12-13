@@ -1,5 +1,7 @@
 # Product
 
+Keeper docs (ERP modules, not this schema file): [`docs/README.md`](docs/README.md) · [`docs/prd.md`](docs/prd.md)
+
 <!-- impeccable:product-schema 1 -->
 
 ## Platform

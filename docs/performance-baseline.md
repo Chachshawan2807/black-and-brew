@@ -1,6 +1,6 @@
 # Performance Baseline BLACKANDBREW ERP
 
-Recorded before loading-performance optimization work (2026-07-08). Updated 2026-09-04 for current loading coverage.
+Recorded before loading-performance optimization work (2026-07-08). Keeper sync: 2026-12-13. Index: [README.md](./README.md).
 
 ## How to reproduce
 
@@ -24,9 +24,9 @@ DevTools → Network → filter RSC/flight for payload size.
 | Loading UX | Few routes had `loading.tsx`; locale error boundary at `src/app/[locale]/error.tsx` |
 | Realtime | Inventory notifications subscribe on every route at mount |
 
-## Current loading coverage (2026-09-04)
+## Current loading coverage (2026-12-13)
 
-**13** `loading.tsx` files under `src/app/[locale]/`:
+**12** `loading.tsx` files under `src/app/[locale]/` (no `secretary/` route; Home uses `home/loading.tsx`):
 
 - locale root, home, dashboard, schedule, maintenance, settings, bean-orders (+ `[id]`)
 - inventory (+ count, accuracy, branch-withdraw)
@@ -54,4 +54,4 @@ DevTools → Network → filter RSC/flight for payload size.
 
 ## After each phase
 
-Re-run `npm test`, `npm run build`, and spot-check Lighthouse on `/th/inventory`.
+Re-run `npm run lint`, Vitest (four shards or full `npm run test`), `npm run build`, and spot-check Lighthouse on `/th/inventory`.

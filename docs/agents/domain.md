@@ -21,7 +21,7 @@ Fallback to grep/glob only when the graph has no hits (strings, config, unindexe
 | ------ | ---- |
 | **`docs/context.md`** | Human-maintained project glossary, capabilities, and environment (canonical today). |
 | **`CONTEXT.md`** (repo root) | Matt Pocock `/domain-modeling` glossary slot. Create or extend lazily when new terms are resolved; prefer merging into `docs/context.md` or linking both rather than duplicating. |
-| **`docs/adr/`** | Markdown ADRs (`0001-slug.md`, …) when `/domain-modeling` records a decision. Directory may not exist until the first ADR. |
+| **`docs/adr/`** | Markdown ADRs (`0001` Nielsen UX, `0002` schedule grid colocation, …) when `/domain-modeling` records a decision. |
 | **codebase-memory-mcp ADRs** | Architecture decisions synced from the graph (`manage_adr`). Treat as authoritative for **structure and dependencies**; flag conflicts with markdown ADRs explicitly. |
 | **`AGENTS.md` domain standards** | Notification hub, spreadsheet UI, typography (no U+2014), data sync, project structure. |
 | **`AGENTS.md` nielsen-usability-heuristics-standard** | Project-wide UX/UI baseline (Jakob Nielsen 10). Yields to ERP spreadsheet/pastel/notification exceptions. Audit: `docs/usability-heuristics-audit.md`. |
@@ -57,8 +57,23 @@ Use the graph to find qualified names; these are fixed entry points when the top
 | Home operational tasks | `src/lib/secretary/` + `home-actions.ts` (`src/app/[locale]/home/`) |
 | Inventory stock truth | `src/lib/inventory-stock.ts` + `inventory-actions.ts` |
 | Schedule / shifts | `src/lib/schedule/` + `shift-actions.ts` |
+| Schedule grid row (DnD, shift cells, crosshair) | `schedule/_components/ScheduleSortableEmployeeRow.tsx` |
+| Schedule holiday row + week shell | `schedule/ScheduleClient.tsx` |
+| Schedule shift picker overlay | `ScheduleShiftPickerPortal.tsx` + `use-schedule-shift-picker-placement.ts` (see `AGENTS.md` schedule-shift-picker-standard) |
+| Home shift clock snapshot | `home/page.tsx` → `HomeShiftPane` (`clockEpochMs` server epoch for client countdown) |
 
 See `AGENTS.md` (notification-hub-standard) for the full notification layer matrix.
+
+## Verification (before merge)
+
+| Step | Command |
+| ---- | ------- |
+| Lint | `npm run lint` (zero warnings) |
+| Types | `npm run typecheck` |
+| Tests | Four shards: `npm run test -- --shard=N/4 --maxWorkers=2` for N=1..4; or `npm run test` if it completes on your machine |
+| Build | `npm run build` |
+
+Doc index: [`docs/README.md`](../README.md).
 
 ## Use the glossary's vocabulary
 

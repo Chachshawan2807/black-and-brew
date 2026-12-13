@@ -1,6 +1,6 @@
 # Rules BLACKANDBREW ERP
 
-> Version: 9.4 | Last Updated: 2026-09-04 | Enforcement: Mandatory
+> Version: 9.4 | Keeper sync: 2026-12-13 | Enforcement: Mandatory | Doc index: [README.md](./README.md)
 
 ---
 
@@ -240,6 +240,9 @@ Exceptions (ERP wins): notification panel view-only; spreadsheet inline cells; t
 
 ## 4. Build & Deploy Rules
 
+- `npm run lint` must pass with **zero warnings** (`--max-warnings 0`)
+- `npm run typecheck` must pass before merge
+- Vitest: all four shards green (`npm run test -- --shard=N/4 --maxWorkers=2`) or equivalent full `npm run test` on CI
 - `npm run build` must exit with code 0 before any deployment
 - All TypeScript errors must be resolved (strict mode)
 - Secret check must pass before `git push`

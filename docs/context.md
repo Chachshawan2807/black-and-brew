@@ -1,6 +1,6 @@
 # Context BLACKANDBREW ERP
 
-> Version: 9.4 | Last Updated: 2026-09-04
+> Version: 9.4 | Keeper sync: 2026-12-13 (GMT+7) | Doc index: [README.md](./README.md)
 
 ---
 
@@ -44,7 +44,7 @@ BLACK AND BREW คือร้านกาแฟที่ดำเนินก�
 | TypeScript | ^5 |
 | Tailwind CSS | ^4 |
 | next-themes | ^0.4 |
-| Vitest | ^4.1.6 |
+| Vitest | ^4.1.12 |
 
 ### Environment Variables
 
@@ -141,7 +141,7 @@ Colocation: feature UI in `src/app/[locale]/<feature>/_components/`; shared UI i
 | --- | --- |
 | Home (บอร์ดงาน) | `src/app/[locale]/home/HomeClient.tsx`, `home/_components/*`, `src/lib/secretary/`, `home-actions.ts` |
 | Dashboard | `src/app/[locale]/dashboard/`, `_components/LiveShiftList.tsx`, `MonthlyRoster.tsx` |
-| Schedule | `src/app/[locale]/schedule/ScheduleClient.tsx`, `_components/` |
+| Schedule | `ScheduleClient.tsx` (holidays, week shell); `_components/ScheduleSortableEmployeeRow.tsx` (DnD rows + shift cells); `ScheduleShiftPickerPortal.tsx`; `src/lib/schedule/` |
 | Inventory | `src/app/[locale]/inventory/InventoryClient.tsx`, `_components/`, `count/`, `accuracy/`, `branch-withdraw/` |
 | Maintenance | `src/app/[locale]/maintenance/MaintenanceClient.tsx`, `_components/` |
 | Bean Orders | `src/app/[locale]/bean-orders/`, `src/lib/bean-orders/`, `bean-order-actions.ts` |
@@ -174,9 +174,23 @@ Colocation: feature UI in `src/app/[locale]/<feature>/_components/`; shared UI i
 | Inventory route performance | Row containment, stable grid handlers, dynamic modal loading, hover/focus modal preload |
 | PWA icons | `/images/notification-icon*.png`, manifest theme `#000000` / background `#ffffff` |
 | Sidebar menu order | `sidebar-menu-order.ts`, `app-preferences-actions.ts`, `app_preferences` table cross-device sync |
-| Bean orders | `bean-order-actions.ts`, `lib/bean-orders/`, manual delivery confirm |
+| Bean orders | `bean-order-actions.ts`, `lib/bean-orders/` (`parse-share-text.ts` labeled paste), manual delivery confirm |
 | Proactive insights | `src/lib/proactive-insights/`, `GET /api/insight-alerts`, Web Push + NotificationBell; prefs `proactiveInsights` |
 | Home task board | `operational_tasks`, `operational_task_sessions`, `src/lib/secretary/`, sidebar badge via `countPendingSecretaryTasks()` on หน้าหลัก |
 | Navigation perf | `route-chunk-preload.ts`, `warm-route-navigation.ts`, `ViewTransitionNavigation.tsx` idle/touch prefetch + view transitions |
 | Inventory ledger date | `inventory_transactions.transaction_at` + `p_transaction_at` on `record_inventory_transaction` RPC |
 | SQL blueprint | `sql/record_inventory_transaction.sql` |
+
+---
+
+## 9. Agent verification (CI)
+
+| Command | Notes |
+| ------- | ----- |
+| `npm run lint` | ESLint with `--max-warnings 0` |
+| `npm run typecheck` | Strict TypeScript |
+| `npm run test -- --shard=N/4 --maxWorkers=2` | Preferred on Windows when full `npm run test` stalls at `RUN` |
+| `npm run test:notifications` | Required when touching notification hub files |
+| `npm run build` | `next build --webpack` |
+
+Exploration order and hub list: [`docs/agents/domain.md`](agents/domain.md) · [`docs/README.md`](README.md).

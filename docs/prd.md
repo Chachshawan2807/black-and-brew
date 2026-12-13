@@ -1,6 +1,6 @@
 # PRD BLACKANDBREW ERP System
 
-> Version: 9.4 | Last Updated: 2026-09-04 | Owner: System Architect
+> Version: 9.4 | Keeper sync: 2026-12-13 | Owner: System Architect | Doc index: [README.md](./README.md)
 
 ---
 

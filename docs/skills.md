@@ -1,8 +1,8 @@
 # BLACKANDBREW ERP Capability Inventory
 
-> Last Updated: 2026-09-04
+> Keeper sync: 2026-12-13
 >
-> Companion: agent rules → [`AGENTS.md`](../AGENTS.md) · hard protocols → [`docs/rules.md`](rules.md)
+> Companion: doc index → [`docs/README.md`](README.md) · agent rules → [`AGENTS.md`](../AGENTS.md) · hard protocols → [`docs/rules.md`](rules.md)
 
 ## Current Capabilities
 
@@ -14,7 +14,7 @@
 - Supabase Session Bridge: `ensureSupabaseSession()` after PIN → anonymous `authenticated` RLS.
 - Web Push: `push-actions.ts`, `web-push.ts`, `push_subscriptions`, `PushSubscriptionManager` (inventory alerts + daily reports + proactive insights).
 - Trusted-device Passkeys: `passkey-actions.ts`, `src/lib/passkey/`, `settings/_components/PasskeyDeviceSection.tsx`, `device_passkeys`.
-- Bean orders: `bean-order-actions.ts` optional Gemini parse for customer share text (`@ai-sdk/google`).
+- Bean orders: `bean-order-actions.ts` optional Gemini parse for customer share text (`@ai-sdk/google`); labeled paste via `parse-share-text.ts` (empty `เบอร์:` must not swallow the next address line).
 
 ### UI and Client Runtime
 

@@ -1,6 +1,6 @@
 # MASTER BLUEPRINT BLACKANDBREW ERP
 
-> Last Updated: 2026-09-04 | Version: 9.4
+> Keeper sync: 2026-12-13 | Version: 9.4
 
 This file is a redirect stub. The canonical Master Blueprint lives in [`docs/MASTER_BLUEPRINT.md`](docs/MASTER_BLUEPRINT.md).
 

@@ -46,5 +46,19 @@ This document outlines the core technical standards for developing and maintaini
 4. **Doc Audit**: Review all `.md` files for broken links and outdated instructions.
 5. **Cloud Sync**: Securely push code to GitHub with clear commit messages.
 
+## 4. Continuous verification (Standard: `ci`)
+
+Before claiming a branch is merge-ready:
+
+1. `npm run lint` (zero warnings)
+2. `npm run typecheck`
+3. Vitest: run `npm run test -- --shard=1/4 --maxWorkers=2` through `4/4`, or a single green `npm run test` if it completes on your machine
+4. `npm run build`
+5. When touching notifications: `npm run test:notifications`
+6. When touching schedule shift picker placement: `npm run test:schedule-shift-picker`
+7. After structural/architecture changes: codebase-memory-mcp re-index or `npm run graph:sync`
+
+Doc map for agents: [`docs/README.md`](README.md).
+
 ---
 *Follow these rules to ensure the stability and premium quality of the BLACKANDBREW ERP.*

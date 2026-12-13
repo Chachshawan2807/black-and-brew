@@ -1,6 +1,25 @@
 # Changelog
 
-> Trimmed for agent use. Full history: `git log -- docs/`.
+> Trimmed for agent use. Full history: `git log -- docs/`. **Index:** [README.md](./README.md)
+
+## 2026-12-13 (Archive consolidation)
+
+- Merged retired `docs/superpowers/**` and `docs/browser-inspection-follow-up.md` into [`superpowers-archive.md`](superpowers-archive.md); deleted source files and folder.
+- Updated [`README.md`](README.md) archive pointer.
+
+## 2026-12-13 (Doc index pass 2: ADR, runbooks, counts)
+
+- Added [`docs/adr/0002-schedule-grid-colocation.md`](adr/0002-schedule-grid-colocation.md) and root [`CLAUDE.md`](../CLAUDE.md) agent pointer.
+- Indexed [`notification-mobile-smoke.md`](notification-mobile-smoke.md).
+- Fixed [`performance-baseline.md`](performance-baseline.md): **12** `loading.tsx` files (not 13; no `secretary/` route).
+
+## 2026-12-13 (Keeper sync: agent docs + CI truth)
+
+- Added [`docs/README.md`](README.md) as the canonical documentation map (hubs, keepers, verification commands).
+- Updated keepers for schedule grid colocation (`ScheduleSortableEmployeeRow`, `schedule-grid-constants`), Vitest **4.1.12**, ESLint zero-warning policy, and Vitest **shard** workflow when full suite hangs.
+- **DEC-093** in [`docs/memory.md`](memory.md): wiring tests follow owning files; bean-order empty `เบอร์:` paste rule.
+- Synced [`PROJECT_MAP.md`](../PROJECT_MAP.md), [`docs/context.md`](context.md), [`docs/architecture.md`](architecture.md), [`docs/agents/domain.md`](agents/domain.md), [`docs/SOP.md`](SOP.md), [`docs/refactor-regression-checklist.md`](refactor-regression-checklist.md), root [`CONTEXT.md`](../CONTEXT.md).
+- Product version remains **9.4**; doc steward date 2026-12-13.
 
 ## 2026-09-15 (Retire standalone Secretary route keepers)
 
