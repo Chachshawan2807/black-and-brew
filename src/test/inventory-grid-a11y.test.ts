@@ -7,9 +7,9 @@ import {
   getInventoryCountInputName,
 } from '@/lib/inventory-grid-cell-a11y';
 
-const inventoryClientPath = path.resolve(
+const inventoryGridRowsPath = path.resolve(
   __dirname,
-  '../app/[locale]/inventory/InventoryClient.tsx',
+  '../app/[locale]/inventory/_components/InventoryGridRows.tsx',
 );
 const inventoryCountClientPath = path.resolve(
   __dirname,
@@ -43,7 +43,7 @@ describe('inventory grid cell a11y helpers', () => {
   });
 
   test('EditableCell and MobileEditableCell wire a11y props into inputs', () => {
-    const source = fs.readFileSync(inventoryClientPath, 'utf-8');
+    const source = fs.readFileSync(inventoryGridRowsPath, 'utf-8');
 
     expect(source).toContain("from '@/lib/inventory-grid-cell-a11y'");
     expect(source).toMatch(/function EditableCell[\s\S]*cellA11yProps/);
@@ -52,9 +52,9 @@ describe('inventory grid cell a11y helpers', () => {
   });
 
   test('MobileSortableRow raw name/unit/source inputs use getInventoryCellInputName', () => {
-    const source = fs.readFileSync(inventoryClientPath, 'utf-8');
+    const source = fs.readFileSync(inventoryGridRowsPath, 'utf-8');
     const mobileRow = source.match(
-      /const MobileSortableRow = React\.memo\([\s\S]*?MobileSortableRow\.displayName/,
+      /export const InventoryMobileSortableRow = React\.memo\([\s\S]*?InventoryMobileSortableRow\.displayName/,
     )?.[0];
     expect(mobileRow).toBeTruthy();
     expect(mobileRow).toContain("getInventoryCellInputName(item.id, 'name')");
@@ -63,7 +63,7 @@ describe('inventory grid cell a11y helpers', () => {
   });
 
   test('EditableSortIndex input has a stable name attribute', () => {
-    const source = fs.readFileSync(inventoryClientPath, 'utf-8');
+    const source = fs.readFileSync(inventoryGridRowsPath, 'utf-8');
     expect(source).toMatch(
       /data-testid="sort-order-input"[\s\S]{0,250}name=\{getInventoryCellInputName\(id,\s*'sort_order'\)\}/,
     );

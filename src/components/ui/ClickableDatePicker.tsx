@@ -52,7 +52,6 @@ interface PopoverCoords {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const POPOVER_WIDTH = 288;   // px ความกว้างของ calendar popover
-const POPOVER_HEIGHT = 370;  // px ความสูงโดยประมาณ (ใช้สำหรับคำนวณพื้นที่ก่อน mount)
 const SCREEN_PADDING = 12;   // px ระยะห่างขั้นต่ำจากขอบหน้าจอ
 const MOBILE_BREAKPOINT = 768; // px md breakpoint ของ Tailwind
 
@@ -113,7 +112,6 @@ export function ClickableDatePicker({
 
     const rect = triggerRef.current.getBoundingClientRect();
     const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
 
     // Mobile: ใช้ fixed center แทนการคำนวณตำแหน่ง
     // เพราะหน้าจอเล็กเกินกว่าจะหา "best corner" ได้มีความหมาย
@@ -245,7 +243,7 @@ export function ClickableDatePicker({
   const overlayPortalTarget =
     typeof document === 'undefined'
       ? null
-      : resolveOverlayPortalContainer(triggerRef.current, modalHostRef);
+      : resolveOverlayPortalContainer(triggerRef.current, modalHostRef); // eslint-disable-line react-hooks/refs -- portal host is the open trigger node
 
   const usePopoverTopLayer =
     overlayPortalTarget !== null

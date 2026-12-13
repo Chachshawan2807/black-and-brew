@@ -44,7 +44,7 @@ describe('bean order secretary list overlay', () => {
       snapshot,
     );
 
-    expect(items).toHaveLength(3);
+    expect(items).toHaveLength(2);
     expect(items[0]?.primary).toBe('คุณ A');
     expect(items[0]?.secondary).toContain('ค้างชำระ');
   });

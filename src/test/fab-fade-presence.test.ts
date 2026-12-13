@@ -10,7 +10,7 @@ describe('FAB fade presence', () => {
 
     expect(motionCode).toContain('export const fabTrigger');
     expect(motionCode).toMatch(/opacity:\s*0/);
-    expect(motionCode).toMatch(/scale:\s*0\.8/);
+    expect(motionCode).toMatch(/scale:\s*0\.9/);
   });
 
   test('FabFadePresence wraps children with AnimatePresence fade', () => {

@@ -45,10 +45,13 @@ export function shouldPortalQuickSearchSuggestions(
 
 /** Anchored overlays always open downward (never flip above the trigger). */
 export function getQuickSearchSuggestionsPlacement(
-  _spaceBelow?: number,
-  _spaceAbove?: number,
-  _forceBelow?: boolean,
+  spaceBelow?: number,
+  spaceAbove?: number,
+  forceBelow?: boolean,
 ): QuickSearchSuggestionsPlacement {
+  void spaceBelow;
+  void spaceAbove;
+  void forceBelow;
   return 'below';
 }
 
@@ -57,7 +60,7 @@ export function getAnchoredSuggestionsOverlayStyle(
   anchorRect: AnchorRect,
   viewport: SuggestionsViewport,
   gap = 8,
-  _forceBelow = false,
+  forceBelow = false,
 ): {
   position: 'fixed';
   left: number;
@@ -67,6 +70,7 @@ export function getAnchoredSuggestionsOverlayStyle(
   maxHeight: number;
   placement: QuickSearchSuggestionsPlacement;
 } {
+  void forceBelow;
   const horizontal = clampSuggestionsHorizontal(anchorRect, viewport);
 
   return {

@@ -34,9 +34,18 @@ function normalizeMatchText(value: string): string {
 }
 
 function extractLabeledValue(text: string, label: string): string {
-  const pattern = new RegExp(`^${label}\\s*:\\s*(.*)$`, 'm');
-  const match = text.match(pattern);
-  return match?.[1]?.trim() ?? '';
+  for (const line of text.split(/\r?\n/)) {
+    const match = line.match(new RegExp(`^${label}\\s*[:：]\\s*(.*)$`, 'i'));
+    if (!match) continue;
+    return normalizePlaceholder(match[1] ?? '');
+  }
+  return '';
+}
+
+function sanitizeParsedPhone(value: string): string {
+  const normalized = normalizePlaceholder(value);
+  if (/^(?:ที่อยู่จัดส่ง|ที่อยู่)\s*[:：]/.test(normalized)) return '';
+  return normalized;
 }
 
 function hasErpCustomerLabels(text: string): boolean {
@@ -351,10 +360,13 @@ function parseFreeformCustomerText(text: string): ParsedBeanOrderCustomer {
       continue;
     }
 
-    const labeledPhone = line.match(/^(?:เบอร์|โทร|tel)\s*[:：]\s*(.+)$/i)?.[1]?.trim();
-    if (labeledPhone) {
-      const extracted = extractThaiPhone(labeledPhone);
-      if (extracted) phone = extracted.phone;
+    const labeledPhone = line.match(/^(?:เบอร์|โทร|tel)\s*[:：]\s*(.*)$/i)?.[1]?.trim();
+    if (labeledPhone !== undefined && /^(?:เบอร์|โทร|tel)\s*[:：]/i.test(line)) {
+      const placeholderPhone = normalizePlaceholder(labeledPhone);
+      if (placeholderPhone) {
+        const extracted = extractThaiPhone(placeholderPhone);
+        if (extracted) phone = extracted.phone;
+      }
       continue;
     }
 
@@ -445,7 +457,7 @@ export function buildParsedBeanOrderCustomer(input: {
 export function parseBeanOrderCustomerText(text: string): ParsedBeanOrderCustomer {
   if (hasErpCustomerLabels(text)) {
     const name = extractLabeledValue(text, 'ลูกค้า');
-    const phone = extractLabeledValue(text, 'เบอร์');
+    const phone = sanitizeParsedPhone(extractLabeledValue(text, 'เบอร์'));
     const addressLine =
       extractLabeledValue(text, 'ที่อยู่จัดส่ง') ?? extractLabeledValue(text, 'ที่อยู่');
 

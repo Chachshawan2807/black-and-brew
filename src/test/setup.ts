@@ -1,6 +1,21 @@
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 
+if (typeof HTMLDialogElement !== 'undefined') {
+  HTMLDialogElement.prototype.showModal ??= function showModal(this: HTMLDialogElement) {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close ??= function close(
+    this: HTMLDialogElement,
+    returnValue?: string,
+  ) {
+    this.open = false;
+    if (returnValue !== undefined) {
+      this.returnValue = returnValue;
+    }
+  };
+}
+
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
   configurable: true,

@@ -34,7 +34,7 @@ export type MenuGroup = {
 
 export function getMenuList(pathname: string, locale: string = 'th', opts?: { homePendingCount?: number }): MenuGroup[] {
   const prefix = `/${locale}`;
-  const homePendingCount = opts?.homePendingCount ?? 0;
+  void opts?.homePendingCount;
   return [
     {
       groupLabel: "",

@@ -233,7 +233,7 @@ export function EspressoShotTimer({ locale }: EspressoShotTimerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const resetDialogRef = useRef<HTMLDialogElement>(null);
   const stateRef = useRef(createEspressoShotTimerState());
-  const [state, setState] = useState(stateRef.current);
+  const [state, setState] = useState(stateRef.current); // eslint-disable-line react-hooks/refs -- lazy init holder; persisted state merged on mount below
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
@@ -243,7 +243,7 @@ export function EspressoShotTimer({ locale }: EspressoShotTimerProps) {
   useEffect(() => {
     const restored = readStoredState();
     stateRef.current = restored;
-    setState(restored);
+    setState(restored); // eslint-disable-line react-hooks/set-state-in-effect -- hydrate timer state from localStorage after mount
     setNow(Date.now());
     setReady(true);
   }, []);

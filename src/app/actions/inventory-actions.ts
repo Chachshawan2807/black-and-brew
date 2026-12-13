@@ -44,7 +44,7 @@ import {
   type InventoryHistoryDisplayRow,
   type InventoryTransactionFilterType,
 } from '@/lib/inventory-history-query';
-import { actionFail, actionFailWith, logSupabaseError, toUserFacingError } from '@/lib/user-facing-error';
+import { actionFail, actionFailWith, toUserFacingError } from '@/lib/user-facing-error';
 
 function getDb() {
   return getSupabaseAdmin();

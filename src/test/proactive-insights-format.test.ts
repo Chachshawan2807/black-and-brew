@@ -39,7 +39,7 @@ describe('countBeanOrderPendingStatuses', () => {
     ];
     expect(countBeanOrderPendingStatuses(orders)).toEqual({
       unpaidCount: 2,
-      pendingShipmentCount: 3,
+      pendingShipmentCount: 2,
     });
     expectCountsAlignedWithStatusLabels(orders);
   });
@@ -71,7 +71,7 @@ describe('countBeanOrderPendingStatuses', () => {
     ).toEqual({ unpaidCount: 0, pendingShipmentCount: 0 });
   });
 
-  test('counts paid shipped undelivered orders as pending shipment only', () => {
+  test('treats fulfillment shipped as delivery complete for insight counts', () => {
     expect(
       countBeanOrderPendingStatuses([
         {
@@ -80,7 +80,7 @@ describe('countBeanOrderPendingStatuses', () => {
           trackingStatus: null,
         },
       ]),
-    ).toEqual({ unpaidCount: 0, pendingShipmentCount: 1 });
+    ).toEqual({ unpaidCount: 0, pendingShipmentCount: 0 });
   });
 
   test('does not count slip-uploaded unpaid orders as awaiting payment', () => {
@@ -120,7 +120,7 @@ describe('formatPendingBeanOrdersSummary', () => {
           trackingStatus: null,
         },
       ]),
-    ).toBe('ค้างชำระเงิน 2 รายการ · ค้างจัดส่ง 4 รายการ');
+    ).toBe('ค้างชำระเงิน 2 รายการ · ค้างจัดส่ง 2 รายการ');
   });
 
   test('reports both buckets when payment and shipment backlogs come from different orders', () => {
@@ -137,7 +137,7 @@ describe('formatPendingBeanOrdersSummary', () => {
     ).toBe('ค้างชำระเงิน 1 รายการ · ค้างจัดส่ง 1 รายการ');
   });
 
-  test('reports unpaid shipped in-transit orders in both buckets', () => {
+  test('counts in-transit only when fulfillment is still pending', () => {
     expect(
       formatPendingBeanOrdersSummary([
         {
@@ -148,7 +148,7 @@ describe('formatPendingBeanOrdersSummary', () => {
         },
         { customerName: 'มุก', paymentStatus: 'paid', fulfillmentStatus: 'pending' },
       ]),
-    ).toBe('ค้างชำระเงิน 1 รายการ · ค้างจัดส่ง 2 รายการ');
+    ).toBe('ค้างชำระเงิน 1 รายการ · ค้างจัดส่ง 1 รายการ');
   });
 
   test('omits zero buckets', () => {
@@ -157,7 +157,7 @@ describe('formatPendingBeanOrdersSummary', () => {
         { customerName: 'ทศกัณฐ์', paymentStatus: 'unpaid', fulfillmentStatus: 'shipped' },
         { customerName: 'ทศกัณฐ์', paymentStatus: 'unpaid', fulfillmentStatus: 'shipped' },
       ]),
-    ).toBe('ค้างชำระเงิน 2 รายการ · ค้างจัดส่ง 2 รายการ');
+    ).toBe('ค้างชำระเงิน 2 รายการ');
   });
 });
 

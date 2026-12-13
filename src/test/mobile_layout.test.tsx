@@ -85,7 +85,7 @@ describe('Safe DnD Sensors mobile long-press guard', () => {
   test('mobile sortable views register activator refs via SortableDragHandle', () => {
     const files = [
       '../app/[locale]/dashboard/_components/LiveShiftList.tsx',
-      '../app/[locale]/inventory/InventoryClient.tsx',
+      '../app/[locale]/inventory/_components/InventoryGridRows.tsx',
     ];
 
     for (const file of files) {

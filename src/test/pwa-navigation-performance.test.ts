@@ -38,8 +38,8 @@ describe('PWA navigation performance patterns', () => {
     const link = readFileSync(resolve(ROOT, 'src/components/sidebar/NavPreloadLink.tsx'), 'utf-8');
     expect(link).toContain('onTouchStart');
     expect(link).toContain('onPointerDown');
-    expect(link).toContain('prefetch={false}');
-    expect(link).toContain('preloadRouteChunk');
+    expect(link).toContain('prefetch={true}');
+    expect(link).not.toContain('preloadRouteChunk');
   });
 
   test('globals apply touch-action manipulation on interactive controls', () => {
@@ -49,11 +49,13 @@ describe('PWA navigation performance patterns', () => {
 
   test('PWA register defers service worker to idle callback', () => {
     const pwa = readFileSync(resolve(ROOT, 'src/components/PwaRegister.tsx'), 'utf-8');
-    expect(pwa).toContain('scheduleIdleWork');
-    expect(pwa).not.toContain('setTimeout(() => {');
-    expect(pwa).toContain('{ timeout: 150 }');
-    expect(pwa).toContain('warmPushRegistrationStack');
-    expect(pwa).toContain('ensurePushServiceWorkerReady');
+    const shell = readFileSync(resolve(ROOT, 'src/lib/pwa-offline-hub.ts'), 'utf-8');
+    expect(pwa).toContain('installPwaClientShell');
+    expect(shell).toContain('scheduleIdleWork');
+    expect(shell).not.toContain('setTimeout(() => {');
+    expect(shell).toContain('{ timeout: 150 }');
+    expect(shell).toContain('warmPushRegistrationStack');
+    expect(shell).toContain('ensurePushServiceWorkerReady');
   });
 
   test('push registration proactively ensures service worker readiness', () => {

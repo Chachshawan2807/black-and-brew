@@ -501,6 +501,10 @@ Matt Pocock engineering (`.agents/skills/`): `domain-modeling`, `codebase-design
 
 GitHub Issues on `Chachshawan2807/black-and-brew` (`gh` CLI). See `docs/agents/issue-tracker.md`.
 
+### Triage labels
+
+Default mattpocock/skills vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`, plus `bug` / `enhancement`). See `docs/agents/triage-labels.md`.
+
 ### Domain docs
 
 Single-context; human glossary in `docs/context.md`, code exploration graph-first via codebase-memory-mcp (hub-first per `.cursorrules`). See `docs/agents/domain.md`.

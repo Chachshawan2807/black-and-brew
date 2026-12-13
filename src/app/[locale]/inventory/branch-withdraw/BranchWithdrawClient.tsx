@@ -242,7 +242,7 @@ const BranchWithdrawItemRow = memo(function BranchWithdrawItemRow({
   );
   const handleRemove = useCallback(
     () => onRemoveManualItem(item.id, item.name),
-    [item.id, onRemoveManualItem],
+    [item.id, item.name, onRemoveManualItem],
   );
 
   return (

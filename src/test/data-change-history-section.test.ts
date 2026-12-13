@@ -14,7 +14,7 @@ describe('DataChangeHistorySection module filter', () => {
   test('passes moduleFilter through settings data cache instead of filtering only client-side', () => {
     expect(sectionSource).toContain('getOrFetchEditHistory');
     expect(sectionSource).toMatch(
-      /getOrFetchEditHistory\(\{\s*limit:\s*EDIT_HISTORY_INITIAL_LIMIT,\s*module,/,
+      /getOrFetchEditHistory\(\{\s*limit:\s*EDIT_HISTORY_INITIAL_LIMIT,\s*module:\s*historyModule,/,
     );
     expect(sectionSource).not.toMatch(
       /moduleFilter === ["']all["'] \? rows : rows\.filter/,
@@ -23,10 +23,11 @@ describe('DataChangeHistorySection module filter', () => {
   });
 
   test('reloads when moduleFilter changes and reuses load for retry', () => {
-    expect(sectionSource).toMatch(/const load = useCallback\(async \(\) => \{/);
-    expect(sectionSource).toMatch(/\}, \[moduleFilter\]\);/);
-    expect(sectionSource).toMatch(/void load\(\);\s*\}, \[moduleFilter,\s*load\]\)/);
-    expect(sectionSource).toMatch(/onClick=\{\(\) => void load\(\)\}/);
+    expect(sectionSource).toMatch(/const fetchHistory = useCallback\(/);
+    expect(sectionSource).toMatch(/\[moduleFilter,\s*isTh\]/);
+    expect(sectionSource).toMatch(/\}, \[moduleFilter,\s*fetchHistory\]\)/);
+    expect(sectionSource).toMatch(/const load = useCallback\(\(\) => \{/);
+    expect(sectionSource).toMatch(/void load\(\)/);
   });
 
   test('does not show network IP in edit history lines', () => {

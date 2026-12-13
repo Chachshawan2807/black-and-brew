@@ -18,6 +18,14 @@ const inventoryClient = fs.readFileSync(
   path.resolve(__dirname, '../app/[locale]/inventory/InventoryClient.tsx'),
   'utf-8',
 );
+const inventoryUndoHook = fs.readFileSync(
+  path.resolve(__dirname, '../hooks/use-inventory-grid-undo-save.ts'),
+  'utf-8',
+);
+const inventoryUndoSync = fs.readFileSync(
+  path.resolve(__dirname, '../lib/inventory/inventory-undo-sync.ts'),
+  'utf-8',
+);
 
 function criticalPathBeforeAfter(fnName: string, source: string): string {
   const fnStart = source.indexOf(`export async function ${fnName}`);
@@ -122,8 +130,8 @@ describe('inventory save performance', () => {
   });
 
   test('undo redo sync does not bulk-delete items missing from the snapshot', () => {
-    expect(inventoryClient).toContain('inventoryIdsRemovedByUndoSync');
-    expect(inventoryClient).not.toMatch(
+    expect(inventoryUndoSync).toContain('inventoryIdsRemovedByUndoSync');
+    expect(inventoryUndoSync).not.toMatch(
       /dbItems\.filter\(dbI => !snapshotIds\.includes\(dbI\.id\)\)/,
     );
   });
@@ -162,8 +170,8 @@ describe('inventory save performance', () => {
 
   test('inventory grid save field handler avoids items dependency churn', () => {
     expect(inventoryClient).toContain('itemsRef');
-    expect(inventoryClient).toMatch(/const totalItems = itemsRef\.current\.length/);
-    expect(inventoryClient).toMatch(/previousFieldValue:/);
+    expect(inventoryUndoHook).toMatch(/const totalItems = itemsRef\.current\.length/);
+    expect(inventoryUndoHook).toMatch(/previousFieldValue:/);
   });
 
   test('stock mutations reject non-uuid ids and require a service-role client', () => {

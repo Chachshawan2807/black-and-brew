@@ -75,12 +75,15 @@ describe('Notification panel view-only iron rule', () => {
 
   test('Web Push click focuses app without deep-link navigation', () => {
     const pwa = readFile('components/PwaRegister.tsx');
+    const hub = readFile('lib/pwa-offline-hub.ts');
     const sw = readFile('../public/sw.js');
 
     expect(pwa).not.toContain('navigateWithoutViewTransition');
     expect(pwa).not.toContain('router.push');
     expect(pwa).not.toContain('resolveSameOriginNavigationUrl');
-    expect(pwa).toContain("data?.type !== 'NOTIFICATION_CLICK'");
+    expect(pwa).toContain('installPwaClientShell');
+    expect(hub).toContain("data?.type !== 'NOTIFICATION_CLICK'");
+    expect(hub).not.toContain('resolveSameOriginNavigationUrl');
 
     expect(sw).toContain("client.postMessage({ type: 'NOTIFICATION_CLICK' })");
     expect(sw).not.toMatch(/postMessage\(\{ type: 'NOTIFICATION_CLICK', url/);

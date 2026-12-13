@@ -65,11 +65,11 @@ describe('bean orders mobile navigation reliability', () => {
     const { rerender } = render(
       <BeanOrdersClient initialOrders={[]} locale="th" />,
     );
-    expect(screen.getByText('ไม่พบออเดอร์')).toBeInTheDocument();
+    expect(screen.getByText('ยังไม่มีออเดอร์')).toBeInTheDocument();
 
     rerender(<BeanOrdersClient initialOrders={[sampleOrder]} locale="th" />);
     expect(screen.getAllByText('คุณลี').length).toBeGreaterThan(0);
-    expect(screen.queryByText('ไม่พบออเดอร์')).toBeNull();
+    expect(screen.queryByText('ยังไม่มีออเดอร์')).toBeNull();
   });
 
   test('bean orders list page imports client directly (no lazy null flash)', () => {
@@ -95,7 +95,7 @@ describe('bean orders mobile navigation reliability', () => {
   test('mobile page transition avoids pathname remount and opacity-0 enter flash', () => {
     const pageTransition = readSrc('components/ui/page-transition.tsx');
     const mobileBranch = pageTransition.match(
-      /if \(useLightTransition \|\| isViewportUnknown\)[\s\S]*?return <div className="min-h-0">\{children\}<\/div>/,
+      /if \(useLightTransition \|\| isViewportUnknown\)[\s\S]*?return <div className=\{BB_PAGE_ROUTE_FILL_CLASS\}>\{children\}<\/div>/,
     );
     expect(mobileBranch?.[0]).toBeTruthy();
     expect(pageTransition).not.toMatch(

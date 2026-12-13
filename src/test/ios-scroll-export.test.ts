@@ -43,13 +43,17 @@ describe('iOS scroll & export fixes', () => {
 
   test('ScheduleClient keeps employee and shift text on one line', () => {
     const code = readFile('app/[locale]/schedule/ScheduleClient.tsx');
+    const row = readFile('app/[locale]/schedule/_components/ScheduleSortableEmployeeRow.tsx');
+    const gridConstants = readFile('lib/schedule/schedule-grid-constants.ts');
     const grid = readFile('lib/schedule/grid-layout.ts');
     const css = readFile('app/[locale]/globals.css');
-    expect(code).toContain('SCHEDULE_GRID_TEMPLATE');
+    expect(gridConstants).toContain('SCHEDULE_GRID_TEMPLATE');
+    expect(code).toContain('SCHEDULE_GRID_ROW_STYLE');
     expect(code).toContain('gridFocus');
     expect(code).toContain('onPointerLeave={handleGridPointerLeave}');
     expect(code).toContain('setGridFocus(null)');
-    expect(code).toContain('scheduleCrosshairCellClass');
+    expect(code).toContain('scheduleCrosshairColumnHeaderClass');
+    expect(row).toContain('scheduleCrosshairCellClass');
     expect(grid).toContain("SCHEDULE_NAME_COLUMN_MIN = '112px'");
     expect(grid).toContain('SCHEDULE_EXPORT_GRID_TEMPLATE');
     expect(code).toContain('bb-schedule-name-cell');
@@ -65,7 +69,8 @@ describe('iOS scroll & export fixes', () => {
 
   test('ScheduleClient clears grid focus before schedule PNG export', () => {
     const code = readFile('app/[locale]/schedule/ScheduleClient.tsx');
-    expect(code).toContain('bb-schedule-drag-handle');
+    const row = readFile('app/[locale]/schedule/_components/ScheduleSortableEmployeeRow.tsx');
+    expect(row).toContain('bb-schedule-drag-handle');
     expect(code).toMatch(/setGridFocus\(null\)[\s\S]*captureScheduleTableAsPng|flushSync[\s\S]*setGridFocus\(null\)[\s\S]*captureScheduleTableAsPng/);
   });
 

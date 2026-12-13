@@ -17,7 +17,6 @@ import {
   shipBeanOrder,
   updateBeanOrder,
   uploadBeanOrderSlip,
-  type BeanCustomerAddressRow,
   type BeanCustomerRow,
   type BeanOrderDetail,
 } from '@/app/actions/bean-order-actions';
@@ -37,8 +36,6 @@ import {
   ThaiPostalAddressSection,
 } from '@/app/[locale]/bean-orders/_components/ThaiPostalAddressSection';
 import {
-  emptyThaiPostalAddress,
-  parseThaiPostalAddressLine,
   type ThaiPostalAddressValue,
 } from '@/lib/bean-orders/address';
 import {
@@ -75,11 +72,21 @@ import {
   profilesMatchingName,
   type BeanOrderFormSuggestions,
 } from '@/lib/bean-orders/form-suggestions';
+import {
+  beanOrderInitialCustomer,
+  beanOrderToLineDrafts,
+  beanOrderToRecipient,
+  emptyBeanOrderLineDraft,
+  EMPTY_BEAN_ORDER_FORM_SUGGESTIONS,
+  recipientFromBeanCustomerAddress,
+  sanitizeBeanOrderNumericInput,
+  validateBeanOrderPostalAddress,
+  type BeanOrderLineDraft,
+} from '@/lib/bean-orders/form-draft';
 import type { ParsedBeanOrderCustomer } from '@/lib/bean-orders/parse-share-text';
 import { computeOrderTotals } from '@/lib/bean-orders/pricing';
 import {
   formatThaiPostalAddressLine,
-  lookupThaiPostalAreas,
 } from '@/lib/bean-orders/thai-postal-lookup';
 import { isBeanOrderEditDataReady } from '@/lib/bean-orders/form-readiness';
 import { hasBeanOrderUploadedSlip } from '@/lib/bean-orders/order-status';
@@ -140,14 +147,6 @@ const AddressProfilePickerDialog = dynamic(
 
 type InventoryItem = { id: string; name: string };
 
-type LineDraft = {
-  key: string;
-  inventoryItemId: string;
-  weightValue: string;
-  weightUnit: WeightUnit;
-  unitPricePerKg: string;
-};
-
 type Props = {
   inventoryItems: InventoryItem[];
   formSuggestions?: BeanOrderFormSuggestions;
@@ -156,79 +155,6 @@ type Props = {
   orderId?: string;
   initialOrder?: BeanOrderDetail;
 };
-
-function orderToRecipient(order: BeanOrderDetail): ThaiPostalAddressValue {
-  return parseThaiPostalAddressLine(order.recipientAddress, {
-    name: order.recipientName,
-    phone: order.recipientPhone ?? '',
-    province: order.recipientProvince,
-    postalCode: order.recipientPostalCode,
-  });
-}
-
-function orderToLines(order: BeanOrderDetail): LineDraft[] {
-  if (order.lines.length === 0) return [emptyLine()];
-  return order.lines.map((line) => ({
-    key: line.id,
-    inventoryItemId: line.inventoryItemId ?? '',
-    weightValue: String(line.weightValue),
-    weightUnit: line.weightUnit,
-    unitPricePerKg: String(line.unitPricePerKg),
-  }));
-}
-
-function initialCustomer(order?: BeanOrderDetail): BeanCustomerRow | null {
-  if (!order?.customerId || !order.customerName) return null;
-  return {
-    id: order.customerId,
-    name: order.customerName,
-    phone: order.recipientPhone,
-    notes: null,
-  };
-}
-
-const EMPTY_SUGGESTIONS: BeanOrderFormSuggestions = {
-  recipientProfiles: [],
-  linePresets: [],
-  shippingBahtValues: [],
-  discountBahtValues: [],
-  notes: [],
-};
-
-function emptyLine(): LineDraft {
-  return {
-    key: crypto.randomUUID(),
-    inventoryItemId: '',
-    weightValue: '',
-    weightUnit: 'kg',
-    unitPricePerKg: '',
-  };
-}
-
-function sanitizeNum(raw: string): string {
-  return raw.replace(/[^0-9.]/g, '').replace(/^0+(?=\d)/, '');
-}
-
-function recipientFromSavedAddress(input: BeanCustomerAddressRow): ThaiPostalAddressValue {
-  return parseThaiPostalAddressLine(input.addressLine, {
-    name: input.recipientName,
-    phone: input.recipientPhone ?? '',
-    province: input.province,
-    postalCode: input.postalCode,
-  });
-}
-
-function validatePostalAddress(
-  label: string,
-  value: ThaiPostalAddressValue,
-): string | null {
-  if (!value.postalCode) return null;
-  const areas = lookupThaiPostalAreas(value.postalCode);
-  if (areas.length > 0 && !value.areaId) {
-    return `กรุณาเลือกพื้นที่สำหรับ${label}`;
-  }
-  return null;
-}
 
 export default function BeanOrderFormClient(props: Props) {
   const mode = props.mode ?? 'create';
@@ -253,7 +179,7 @@ export default function BeanOrderFormClient(props: Props) {
 
 function BeanOrderFormClientReady({
   inventoryItems,
-  formSuggestions = EMPTY_SUGGESTIONS,
+  formSuggestions = EMPTY_BEAN_ORDER_FORM_SUGGESTIONS,
   locale,
   mode = 'create',
   orderId,
@@ -271,17 +197,17 @@ function BeanOrderFormClientReady({
   );
   const [customerResults, setCustomerResults] = useState<BeanCustomerRow[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<BeanCustomerRow | null>(
-    () => initialCustomer(initialOrder),
+    () => beanOrderInitialCustomer(initialOrder),
   );
   const [customerAddressPicker, setCustomerAddressPicker] = useState<ThaiPostalAddressValue[] | null>(null);
 
   const [recipient, setRecipient] = useState<ThaiPostalAddressValue>(() => {
     if (!initialOrder) return emptyThaiPostalAddress();
-    return { ...orderToRecipient(initialOrder), name: '' };
+    return { ...beanOrderToRecipient(initialOrder), name: '' };
   });
 
-  const [lines, setLines] = useState<LineDraft[]>(() =>
-    initialOrder ? orderToLines(initialOrder) : [emptyLine()],
+  const [lines, setLines] = useState<BeanOrderLineDraft[]>(() =>
+    initialOrder ? beanOrderToLineDrafts(initialOrder) : [emptyBeanOrderLineDraft()],
   );
   const [discountBaht, setDiscountBaht] = useState(
     () => (initialOrder ? String(initialOrder.discountBaht || '') : ''),
@@ -445,7 +371,7 @@ function BeanOrderFormClientReady({
     const savedProfiles =
       addr.success && addr.data?.length
         ? addr.data.map((row) => ({
-            ...recipientFromSavedAddress(row),
+            ...recipientFromBeanCustomerAddress(row),
             name: customer.name,
           }))
         : [];
@@ -767,7 +693,7 @@ function BeanOrderFormClientReady({
     setSaving(true);
     setError(null);
 
-    const recipientError = validatePostalAddress('ลูกค้า', recipient);
+    const recipientError = validateBeanOrderPostalAddress('ลูกค้า', recipient);
     if (recipientError) {
       setSaving(false);
       setError(recipientError);
@@ -1176,7 +1102,7 @@ function BeanOrderFormClientReady({
                 <AutocompleteTextField
                   value={line.weightValue}
                   onChange={(weightValue) =>
-                    setLines((prev) => prev.map((l, i) => (i === index ? { ...l, weightValue: sanitizeNum(weightValue) } : l)))
+                    setLines((prev) => prev.map((l, i) => (i === index ? { ...l, weightValue: sanitizeBeanOrderNumericInput(weightValue) } : l)))
                   }
                   suggestions={filterStringSuggestions(weightSuggestions, line.weightValue)}
                   inputClass={cn(inputClass, 'min-w-0 flex-1')}
@@ -1197,7 +1123,7 @@ function BeanOrderFormClientReady({
               <AutocompleteTextField
                 value={line.unitPricePerKg}
                 onChange={(unitPricePerKg) =>
-                  setLines((prev) => prev.map((l, i) => (i === index ? { ...l, unitPricePerKg: sanitizeNum(unitPricePerKg) } : l)))
+                  setLines((prev) => prev.map((l, i) => (i === index ? { ...l, unitPricePerKg: sanitizeBeanOrderNumericInput(unitPricePerKg) } : l)))
                 }
                 suggestions={filterStringSuggestions(priceSuggestions, line.unitPricePerKg)}
                 inputClass={cn(inputClass, 'min-w-0')}
@@ -1242,7 +1168,7 @@ function BeanOrderFormClientReady({
         <div className="mt-3 flex shrink-0 justify-end">
           <button
             type="button"
-            onClick={() => setLines((prev) => [...prev, emptyLine()])}
+            onClick={() => setLines((prev) => [...prev, emptyBeanOrderLineDraft()])}
             className={BEAN_ORDER_BTN_SM_OUTLINE}
           >
             <Plus className="h-3.5 w-3.5" aria-hidden />

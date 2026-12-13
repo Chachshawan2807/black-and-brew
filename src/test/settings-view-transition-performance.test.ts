@@ -64,7 +64,7 @@ describe('settings lazy-load performance', () => {
     );
 
     expect(notifications).toContain('prefsHydratedRef');
-    expect(notifications).toContain('requestIdleCallback');
+    expect(notifications).toContain('scheduleIdleWork');
     expect(notifications).not.toMatch(
       /useEffect\(\(\) => \{\s*saveNotificationPreferences\(prefs\);/,
     );
@@ -106,13 +106,13 @@ describe('view transition navigation', () => {
     expect(state).toContain('completeViewTransitionNavigation');
   });
 
-  test('layout mounts global view transition navigation bridge', () => {
-    const layout = readFileSync(resolve(ROOT, 'src/app/[locale]/layout.tsx'), 'utf-8');
+  test('app shell mounts global view transition navigation bridge', () => {
+    const appShell = readFileSync(resolve(ROOT, 'src/components/shell/AppShell.tsx'), 'utf-8');
     const nav = readFileSync(resolve(ROOT, 'src/components/shell/ViewTransitionNavigation.tsx'), 'utf-8');
     const pageTransition = readFileSync(resolve(ROOT, 'src/components/ui/page-transition.tsx'), 'utf-8');
     const css = readFileSync(resolve(ROOT, 'src/app/[locale]/globals.css'), 'utf-8');
 
-    expect(layout).toContain('ViewTransitionNavigation');
+    expect(appShell).toContain('ViewTransitionNavigation');
     expect(nav).toContain('navigateWithViewTransition');
     expect(nav).toContain("addEventListener('click', onDocumentClick, true)");
     expect(pageTransition).toContain('bb-view-transition-page');

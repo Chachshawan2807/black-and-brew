@@ -6,6 +6,11 @@ const inventoryClient = fs.readFileSync(
   path.resolve(__dirname, '../app/[locale]/inventory/InventoryClient.tsx'),
   'utf-8',
 );
+const inventoryGridRows = fs.readFileSync(
+  path.resolve(__dirname, '../app/[locale]/inventory/_components/InventoryGridRows.tsx'),
+  'utf-8',
+);
+const inventoryGridSource = `${inventoryClient}\n${inventoryGridRows}`;
 const quickActionBar = fs.readFileSync(
   path.resolve(__dirname, '../app/[locale]/inventory/_components/InventoryQuickActionBar.tsx'),
   'utf-8',
@@ -23,15 +28,15 @@ describe('inventory warehouse page mobile commit', () => {
   });
 
   test('mobile grid cells defer blur commit when focus moves between spreadsheet inputs', () => {
-    expect(inventoryClient).toContain('scheduleInventoryGridCellBlur');
-    expect(inventoryClient).toMatch(/MobileEditableCell[\s\S]*siblingDatasetKey: 'mobileColId'/);
-    expect(inventoryClient).toMatch(/function EditableCell[\s\S]*siblingDatasetKey: 'colId'/);
+    expect(inventoryGridSource).toContain('scheduleInventoryGridCellBlur');
+    expect(inventoryGridSource).toMatch(/MobileEditableCell[\s\S]*siblingDatasetKey: 'mobileColId'/);
+    expect(inventoryGridSource).toMatch(/function EditableCell[\s\S]*siblingDatasetKey: 'colId'/);
     expect(blurHelper).toContain('window.setTimeout');
     expect(blurHelper).toContain('active.dataset[params.siblingDatasetKey]');
   });
 
   test('mobile stock inputs expose done key hint for iOS/Android keyboards', () => {
-    expect(inventoryClient).toMatch(
+    expect(inventoryGridSource).toMatch(
       /MobileEditableCell[\s\S]*enterKeyHint=\{col\.type === 'number' \? 'done' : 'next'\}/,
     );
   });

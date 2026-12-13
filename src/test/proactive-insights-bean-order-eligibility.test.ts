@@ -24,7 +24,7 @@ describe('shouldIncludeBeanOrderInPendingInsights', () => {
         fulfillmentStatus: 'shipped',
         trackingStatus: 'in_transit',
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   test('excludes orders with settled payment and successful delivery', () => {
@@ -71,6 +71,6 @@ describe('shouldIncludeBeanOrderInPendingInsights', () => {
         slipUploadedAt: '2026-08-18T02:00:00.000Z',
         trackingStatus: 'in_transit',
       }),
-    ).toBe(true);
+    ).toBe(false);
   });
 });

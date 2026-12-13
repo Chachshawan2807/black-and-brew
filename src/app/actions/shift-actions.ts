@@ -21,7 +21,7 @@ import { addBangkokCalendarDays, bangkokCalendarIsoToDate } from '@/lib/date-uti
 import { buildMissingWeekShiftCopies } from '@/lib/schedule/copy-week-shifts';
 // กำหนด Admin Client เพื่อทะลวง RLS สำหรับระบบที่ใช้ PIN Auth
 import { requireServiceRoleKey } from '@/lib/security/server-auth';
-import { actionFail, actionFailWith, logSupabaseError, toUserFacingError } from '@/lib/user-facing-error';
+import { actionFail, actionFailWith, toUserFacingError } from '@/lib/user-facing-error';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAdmin = createClient(supabaseUrl, requireServiceRoleKey());

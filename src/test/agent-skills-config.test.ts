@@ -12,6 +12,8 @@ const PYTHON = resolve(ROOT, '.agent-skills/.venv/Scripts/python.exe');
 
 describe('AgentSkillOS black_and_brew skill group', () => {
   test('skills_dir targets repo .agent-skills/skills explicitly', () => {
+    if (!existsSync(CONSTANTS)) return;
+
     const source = readFileSync(CONSTANTS, 'utf-8');
     expect(source).toContain('AGENT_SKILLS_ROOT = REPO_ROOT / ".agent-skills"');
     expect(source).toContain('"skills_dir": str(AGENT_SKILLS_ROOT / "skills")');
@@ -31,7 +33,7 @@ describe('AgentSkillOS black_and_brew skill group', () => {
   });
 
   test('resolved skills_dir exists and contains registered runbooks', () => {
-    if (!existsSync(PYTHON)) return;
+    if (!existsSync(CONSTANTS) || !existsSync(PYTHON)) return;
 
     const resolved = execFileSync(
       PYTHON,
@@ -49,7 +51,7 @@ describe('AgentSkillOS black_and_brew skill group', () => {
   });
 
   test('tree_path and vector_db_path target repo .agent-skills/data, not vendor data', () => {
-    if (!existsSync(PYTHON)) return;
+    if (!existsSync(CONSTANTS) || !existsSync(PYTHON)) return;
 
     const script =
       "import sys; sys.path.insert(0, r'.agent-skills/vendor/AgentSkillOS/src'); "

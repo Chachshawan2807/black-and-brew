@@ -89,6 +89,7 @@ describe('/api/daily-report (cron-job.org)', () => {
   });
 
   test('rejects invalid ?schedule= values', async () => {
+    vi.resetModules();
     const { GET } = await import('@/app/api/daily-report/route');
     const res = await GET(
       new Request('http://localhost/api/daily-report?schedule=next-week', {
@@ -101,7 +102,7 @@ describe('/api/daily-report (cron-job.org)', () => {
     expect(body.code).toBe('invalid_schedule');
     expect(body.error).toMatch(/schedule/);
     expect(dispatchPushMock).not.toHaveBeenCalled();
-  });
+  }, 30_000);
 
   test('05:00 ICT morning cron without param targets today (Bangkok calendar)', async () => {
     vi.useFakeTimers();

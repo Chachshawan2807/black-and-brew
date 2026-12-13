@@ -9,7 +9,7 @@ import {
   type NotificationPreferences,
 } from '@/lib/notification-types';
 import { pushSubscriptionIdsToPruneForSession } from '@/lib/push-subscription-prune';
-import { actionFail, actionFailWith, logSupabaseError, toUserFacingError } from '@/lib/user-facing-error';
+import { actionFail } from '@/lib/user-facing-error';
 
 const subscriptionSchema = z.object({
   accessToken: z.string().min(1),

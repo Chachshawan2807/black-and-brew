@@ -75,7 +75,7 @@ describe('bean order shipped notification helpers', () => {
     ).toBe(false);
 
     const formatted = formatBeanOrderShippedNotification(sampleRow(), 'th');
-    expect(formatted.title).toBe('ส่งแล้ว');
+    expect(formatted.title).toBe('จัดส่งแล้ว');
     expect(formatted.summary).toBe('ทัพพ์เทพ · KEX123');
     expect(formatted.metadata.kind).toBe('bean_order_shipped');
     expect(formatted.metadata.url).toBe('/th/bean-orders/order-1');

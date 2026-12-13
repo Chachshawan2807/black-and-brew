@@ -9,15 +9,19 @@ import * as fs from 'fs';
 import * as path from 'path';
 
 const PAGE_PATH = path.resolve(__dirname, '../app/[locale]/inventory/InventoryClient.tsx');
+const GRID_ROWS_PATH = path.resolve(
+  __dirname,
+  '../app/[locale]/inventory/_components/InventoryGridRows.tsx',
+);
 
 describe('Phase 1: Editable sort-order badge on cards', () => {
   test('SortableRow renders an editable sort-order input (data-testid="sort-order-input")', () => {
-    const code = fs.readFileSync(PAGE_PATH, 'utf-8');
+    const code = fs.readFileSync(GRID_ROWS_PATH, 'utf-8');
     expect(code).toContain('data-testid="sort-order-input"');
   });
 
   test('EditableSortIndex component is defined in inventory page', () => {
-    const code = fs.readFileSync(PAGE_PATH, 'utf-8');
+    const code = fs.readFileSync(GRID_ROWS_PATH, 'utf-8');
     expect(code).toContain('EditableSortIndex');
   });
 });

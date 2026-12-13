@@ -11,11 +11,8 @@ const holidaySyncPath = resolve(__dirname, '../lib/holiday-sync.ts');
 describe('loading performance patterns', () => {
   test('schedule page defers holiday sync from critical path', () => {
     const source = readFileSync(schedulePagePath, 'utf-8');
-    expect(source).toContain("import { after } from 'next/server'");
-    expect(source).toContain('after(async () => {');
-    expect(source).not.toMatch(
-      /\[profilesRes[\s\S]*fetchAndPersistHolidays/,
-    );
+    expect(source).not.toContain('fetchAndPersistHolidays');
+    expect(source).toMatch(/Promise\.all\([\s\S]*holidaysRes/);
   });
 
   test('root layout defers heavy shell; AppShell defers global overlays', () => {

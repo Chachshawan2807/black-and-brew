@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest';
 
 const swPath = resolve(__dirname, '../../public/sw.js');
 const pwaRegisterPath = resolve(__dirname, '../components/PwaRegister.tsx');
+const pwaHubPath = resolve(__dirname, '../lib/pwa-offline-hub.ts');
 
 describe('offline background sync wiring', () => {
   test('service worker registers offline mutation sync tag and store', () => {
@@ -15,16 +16,18 @@ describe('offline background sync wiring', () => {
   });
 
   test('PwaRegister installs offline mutation listeners globally', () => {
-    const source = readFileSync(pwaRegisterPath, 'utf-8');
-    expect(source).toContain('installOfflineMutationListeners');
-    expect(source).toContain('unregisterOrphanedServiceWorkersInDev');
+    const pwa = readFileSync(pwaRegisterPath, 'utf-8');
+    const hub = readFileSync(pwaHubPath, 'utf-8');
+    expect(pwa).toContain('installPwaClientShell');
+    expect(hub).toContain('installOfflineMutationListeners');
+    expect(hub).toContain('unregisterOrphanedServiceWorkersInDev');
   });
 
   test('PwaRegister syncs badge on Web Push click without route changes', () => {
-    const source = readFileSync(pwaRegisterPath, 'utf-8');
-    expect(source).toContain("data?.type !== 'NOTIFICATION_CLICK'");
-    expect(source).toContain('syncBadgeFromStorage');
-    expect(source).not.toContain('resolveSameOriginNavigationUrl');
-    expect(source).not.toContain('router.push');
+    const hub = readFileSync(pwaHubPath, 'utf-8');
+    expect(hub).toContain("data?.type !== 'NOTIFICATION_CLICK'");
+    expect(hub).toContain('syncBadgeFromStorage');
+    expect(hub).not.toContain('resolveSameOriginNavigationUrl');
+    expect(hub).not.toContain('router.push');
   });
 });

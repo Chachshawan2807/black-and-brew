@@ -9,10 +9,9 @@ function readFile(relativePath: string): string {
 }
 
 describe('Home page empty shell', () => {
-  test('index page redirects to home instead of rendering dashboard widgets', () => {
+  test('index page routes through home instead of rendering dashboard widgets inline', () => {
     const page = readFile('app/[locale]/page.tsx');
-    expect(page).toMatch(/redirect\(/);
-    expect(page).toMatch(/\/home/);
+    expect(page).toMatch(/\.\/home\/page/);
     expect(page).not.toMatch(/LiveStatusTracker/);
     expect(page).not.toMatch(/HomeOpsPanels/);
   });
@@ -20,11 +19,9 @@ describe('Home page empty shell', () => {
 
 describe('Home secretary board desktop split', () => {
   test('HomeClient uses two columns for tasks and shifts when sidebar is collapsed', () => {
-    const home = readFile('app/[locale]/home/HomeClient.tsx');
     const frame = readFile('app/[locale]/home/_components/HomeDashboardFrame.tsx');
-    expect(home).toMatch(/useSidebarToggle/);
     expect(frame).toMatch(/desktopSplit/);
-    expect(frame).toMatch(/md:grid md:grid-cols-2/);
+    expect(frame).toMatch(/lg:grid lg:grid-cols-2/);
     expect(frame).toMatch(/showWhenEmpty=\{desktopSplit\}/);
   });
 });

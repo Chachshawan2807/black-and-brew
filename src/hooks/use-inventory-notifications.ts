@@ -16,21 +16,9 @@ import {
   isEligibleDailyReportNotification,
 } from '@/lib/daily-report-notification-format';
 import {
-  formatBeanOrderCreatedNotification,
-  isEligibleBeanOrderCreatedNotification,
-} from '@/lib/bean-orders/created-notification';
-import {
-  formatBeanOrderDeliveredNotification,
-  isEligibleBeanOrderDeliveredNotification,
-} from '@/lib/bean-orders/delivery-notification-format';
-import {
-  formatBeanOrderPaymentNotification,
-  isEligibleBeanOrderPaymentNotification,
-} from '@/lib/bean-orders/payment-notification';
-import {
-  formatBeanOrderShippedNotification,
-  isEligibleBeanOrderShippedNotification,
-} from '@/lib/bean-orders/shipment-notification';
+  formatBeanOrderNotificationRow,
+  isEligibleBeanOrderNotification,
+} from '@/lib/bean-orders/notification-log-handlers';
 import {
   formatInsightNotification,
   isEligibleInsightNotification,
@@ -96,6 +84,8 @@ import { scheduleSupabaseChannelTeardown } from '@/lib/supabase-realtime-channel
 const skipInsightOsNotification = true;
 /** Daily schedule digests are silent in realtime Web Push + SW owns OS banners. */
 const skipDailyReportOsNotification = true;
+/** Bean-order staff alerts fan out Web Push; realtime only updates the inbox when push is registered. */
+const skipBeanOrderOsNotification = true;
 
 function isDailyReportNotificationItem(notification: InventoryNotification): boolean {
   return notification.metadata?.kind === 'daily_report';
@@ -368,19 +358,13 @@ export function useInventoryNotifications() {
 
       const isDailyReport = isEligibleDailyReportNotification(row);
       const isInventory = isEligibleInventoryNotification(row);
-      const isBeanCreated = isEligibleBeanOrderCreatedNotification(row);
-      const isBeanDelivered = isEligibleBeanOrderDeliveredNotification(row);
-      const isBeanShipped = isEligibleBeanOrderShippedNotification(row);
-      const isBeanPayment = isEligibleBeanOrderPaymentNotification(row);
+      const isBeanOrder = isEligibleBeanOrderNotification(row);
       const isInsight = isEligibleInsightNotification(row);
       const isSecurity = isEligibleSecurityNotification(row);
       if (
         !isDailyReport &&
         !isInventory &&
-        !isBeanCreated &&
-        !isBeanDelivered &&
-        !isBeanShipped &&
-        !isBeanPayment &&
+        !isBeanOrder &&
         !isInsight &&
         !isSecurity
       ) {
@@ -390,10 +374,7 @@ export function useInventoryNotifications() {
       if (isInsight && !currentPrefs.proactiveInsights) return false;
       if (isSecurity && !currentPrefs.securityAlerts) return false;
       if (isInventory && !currentPrefs.enabled) return false;
-      if (
-        (isBeanCreated || isBeanDelivered || isBeanShipped || isBeanPayment) &&
-        !currentPrefs.systemNotifications
-      ) {
+      if (isBeanOrder && !currentPrefs.systemNotifications) {
         return false;
       }
       if (isInventory && !shouldNotifyForAction(currentPrefs)) {
@@ -409,18 +390,8 @@ export function useInventoryNotifications() {
       if (isEligibleDailyReportNotification(row)) {
         return formatDailyReportNotification(row, locale);
       }
-      if (isEligibleBeanOrderCreatedNotification(row)) {
-        return formatBeanOrderCreatedNotification(row, locale);
-      }
-      if (isEligibleBeanOrderDeliveredNotification(row)) {
-        return formatBeanOrderDeliveredNotification(row, locale);
-      }
-      if (isEligibleBeanOrderShippedNotification(row)) {
-        return formatBeanOrderShippedNotification(row, locale);
-      }
-      if (isEligibleBeanOrderPaymentNotification(row)) {
-        return formatBeanOrderPaymentNotification(row, locale);
-      }
+      const beanNotification = formatBeanOrderNotificationRow(row, locale);
+      if (beanNotification) return beanNotification;
       if (isEligibleInsightNotification(row)) {
         return formatInsightNotification(row, locale);
       }
@@ -469,10 +440,7 @@ export function useInventoryNotifications() {
       const allDailyReports = eligible.every(isEligibleDailyReportNotification);
       const allBeanOrder = eligible.every(
         (row) =>
-          isEligibleBeanOrderCreatedNotification(row) ||
-          isEligibleBeanOrderDeliveredNotification(row) ||
-          isEligibleBeanOrderShippedNotification(row) ||
-          isEligibleBeanOrderPaymentNotification(row),
+          isEligibleBeanOrderNotification(row),
       );
       const allInsights = eligible.every(isEligibleInsightNotification);
       const allSecurity = eligible.every(isEligibleSecurityNotification);
@@ -488,9 +456,11 @@ export function useInventoryNotifications() {
               ? skipDailyReportOsNotification && serverPushReady
               : allInsights
                 ? skipInsightOsNotification && serverPushReady
-                : allSecurity
-                  ? serverPushReady
-                  : deferOsToPush,
+                : allBeanOrder
+                  ? skipBeanOrderOsNotification && serverPushReady
+                  : allSecurity
+                    ? serverPushReady
+                    : deferOsToPush,
           });
         }
         return;
@@ -605,10 +575,7 @@ export function useInventoryNotifications() {
           }
           if (
             module === 'bean_orders' &&
-            !isEligibleBeanOrderCreatedNotification(row) &&
-            !isEligibleBeanOrderDeliveredNotification(row) &&
-            !isEligibleBeanOrderShippedNotification(row) &&
-            !isEligibleBeanOrderPaymentNotification(row)
+            !isEligibleBeanOrderNotification(row)
           ) {
             return;
           }

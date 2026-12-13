@@ -156,13 +156,13 @@ describe('Inventory Quick Action FAB', () => {
   });
 
   test('sort_order reorder syncs via reorderInventoryItems server action', () => {
-    const pageCode = fs.readFileSync(
-      path.resolve(__dirname, '../app/[locale]/inventory/InventoryClient.tsx'),
+    const hookCode = fs.readFileSync(
+      path.resolve(__dirname, '../hooks/use-inventory-grid-undo-save.ts'),
       'utf-8',
     );
 
-    expect(pageCode).toContain("field === 'sort_order'");
-    expect(pageCode).toContain('reorderInventoryItems');
+    expect(hookCode).toContain("field === 'sort_order'");
+    expect(hookCode).toContain('reorderInventoryItems');
   });
 
   test('quick action hook tags audit logs with notification source', () => {

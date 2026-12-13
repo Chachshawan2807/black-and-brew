@@ -92,7 +92,11 @@ describe('secretary manual task UI', () => {
     expect(client).toContain('createManualSecretaryTask');
     expect(client).toContain('newDescription');
     expect(client).toContain('buildPendingManualSecretaryTask');
-    expect(client).not.toMatch(/createManualSecretaryTask[\s\S]{0,400}requestHomeBoardFullSync/);
+    const handleAdd = client.slice(
+      client.indexOf('const handleAddTask'),
+      client.indexOf('const handleTaskUpdated'),
+    );
+    expect(handleAdd).not.toContain('requestHomeBoardFullSync');
   });
 
   test('SecretaryTaskOverlay routes manual tasks to editable dialog', () => {

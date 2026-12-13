@@ -18,23 +18,24 @@ describe('inventory count policy', () => {
 
   test('inventory page exposes only exact count and sufficiency check policies', () => {
     const inventoryPage = read('src/app/[locale]/inventory/InventoryClient.tsx');
+    const gridRows = read('src/app/[locale]/inventory/_components/InventoryGridRows.tsx');
 
     expect(inventoryPage).toContain('exact_count');
     expect(inventoryPage).toContain('sufficiency_check');
     expect(inventoryPage).toContain('วิธีตรวจนับ');
-    expect(inventoryPage).toContain('isManualOrderQty');
+    expect(gridRows).toContain('isManualInventoryOrderQty');
     expect(inventoryPage).toContain('bg-[#f8d7da]');
     expect(inventoryPage).not.toContain('จำนวนสั่งเพิ่มถ้าไม่พอใช้');
   });
 
-  test('inventory page uses a compact count policy toggle beside item name', () => {
-    const inventoryPage = read('src/app/[locale]/inventory/InventoryClient.tsx');
+  test('inventory grid uses a compact count policy toggle beside item name', () => {
+    const gridRows = read('src/app/[locale]/inventory/_components/InventoryGridRows.tsx');
 
-    expect(inventoryPage).toContain('function CountPolicyToggle');
-    expect(inventoryPage).toContain('aria-label="สลับวิธีตรวจนับ"');
-    expect(inventoryPage).toContain('ไม่ต้องเบิก');
-    expect(inventoryPage).not.toContain('function CountPolicyEditor');
-    expect(inventoryPage).not.toContain('function SufficiencyOrderQtyInput');
+    expect(gridRows).toContain('function CountPolicyToggle');
+    expect(gridRows).toContain('aria-label="สลับวิธีตรวจนับ"');
+    expect(gridRows).toContain('ไม่ต้องเบิก');
+    expect(gridRows).not.toContain('function CountPolicyEditor');
+    expect(gridRows).not.toContain('function SufficiencyOrderQtyInput');
   });
 
   test('purchase orders use auto computed order_qty for sufficiency checks', () => {

@@ -59,12 +59,14 @@ describe('PWA offline shell + install config', () => {
   });
 
   test('PwaRegister boots SW via shared ready helper and update listener', () => {
-    const source = readFileSync(resolve(ROOT, 'src/components/PwaRegister.tsx'), 'utf-8');
+    const register = readFileSync(resolve(ROOT, 'src/components/PwaRegister.tsx'), 'utf-8');
+    const shell = readFileSync(resolve(ROOT, 'src/lib/pwa-offline-hub.ts'), 'utf-8');
     const pwaUpdate = readFileSync(resolve(ROOT, 'src/lib/pwa-update.ts'), 'utf-8');
-    expect(source).toContain('ensurePushServiceWorkerReady');
+    expect(register).toContain('installPwaClientShell');
+    expect(shell).toContain('ensurePushServiceWorkerReady');
     expect(pwaUpdate).toContain('updateViaCache:');
-    expect(source).toContain('installServiceWorkerUpdateListener');
-    expect(source).toContain('checkForServiceWorkerUpdate');
+    expect(shell).toContain('installServiceWorkerUpdateListener');
+    expect(shell).toContain('checkForServiceWorkerUpdate');
   });
 
   test('next.config sets no-cache headers for service worker assets', () => {

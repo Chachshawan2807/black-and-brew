@@ -8,9 +8,9 @@ const sortableDragHandlePath = resolve(
   __dirname,
   '../components/ui/sortable-drag-handle.tsx',
 );
-const inventoryClientPath = resolve(
+const inventoryGridRowsPath = resolve(
   __dirname,
-  '../app/[locale]/inventory/InventoryClient.tsx',
+  '../app/[locale]/inventory/_components/InventoryGridRows.tsx',
 );
 
 describe('hint tooltip portal contract', () => {
@@ -25,12 +25,12 @@ describe('hint tooltip portal contract', () => {
 
   test('inventory drag handle tooltips open away from row edges on desktop and mobile', () => {
     const handleSource = readFileSync(sortableDragHandlePath, 'utf-8');
-    const inventorySource = readFileSync(inventoryClientPath, 'utf-8');
+    const inventorySource = readFileSync(inventoryGridRowsPath, 'utf-8');
 
     expect(handleSource).toContain('tipSide');
     expect(handleSource).toMatch(/tipSide\s*=\s*'left'/);
     expect(inventorySource).toMatch(
-      /MobileSortableRow[\s\S]*tipSide=["']right["']/,
+      /InventoryMobileSortableRow[\s\S]*tipSide=["']right["']/,
     );
   });
 

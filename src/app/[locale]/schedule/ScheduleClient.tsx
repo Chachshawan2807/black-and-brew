@@ -4,14 +4,11 @@ import { LoadingIcon } from '@/components/ui/loading-icon';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import { supabase } from '@/lib/supabase';
-import { motion } from 'framer-motion';
-import { LAYOUT_DRAG_SPRING } from '@/lib/motion-presets';
-import { Plus, Trash2, UserCog, Calendar, CalendarDays, Pencil, GripVertical, Copy } from '@/lib/icons';
+import { Plus, Calendar, Copy } from '@/lib/icons';
 import { RoundedSelect } from '@/components/ui/rounded-select';
 import { format } from 'date-fns';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ClickableDateRangePicker } from '@/components/ui/ClickableDateRangePicker';
 import { invalidatePendingViewTransitionNavigations } from '@/lib/view-transition';
 import { safeRouterRefresh } from '@/lib/warm-route-navigation';
 import { useShiftRealtime } from '@/hooks/use-shift-realtime';
@@ -32,15 +29,12 @@ import { TextConfirmDialog } from '@/components/ui/text-confirm-dialog';
 import { useTimedPageNotice } from '@/hooks/use-timed-page-notice';
 import { resolveActionError, toUserFacingError } from '@/lib/user-facing-error';
 import { ExportProgressOverlay } from '@/components/ui/ExportProgressOverlay';
-import { HintTooltip } from '@/components/ui/hint-tooltip';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import * as TooltipPrimitive from '@radix-ui/react-tooltip';
 import { saveRegularHolidays, syncHolidays } from '@/app/actions/holiday-actions';
 import { INSIGHT_THRESHOLDS } from '@/lib/proactive-insights/thresholds';
 import { syncScheduleToGoogleSheet } from '@/app/actions/schedule-sheets-sync-actions';
 import { formatScheduleWeekRangeLabel } from '@/lib/schedule/sheets-sync-policy';
 
-import { deleteShift, revalidateAppPaths, updateStaffOrder, saveShift, deleteManagementHistoryRange, renameShiftLocations, fetchManagementHistoryPage, saveManagementHistoryRange, copyWeeklyShifts } from '@/app/actions/shift-actions';
+import { deleteShift, revalidateAppPaths, updateStaffOrder, saveShift, renameShiftLocations, copyWeeklyShifts } from '@/app/actions/shift-actions';
 import dynamic from 'next/dynamic';
 import { FadeModalScaffold } from '@/components/ui/fade-modal-scaffold';
 import { ModalPortal } from '@/components/ui/modal-portal';
@@ -58,17 +52,19 @@ import {
   createShiftDateLookup,
   createShiftTypeLookup,
   getShiftForProfileDate,
-  getShiftTypeForLocation,
-  type ShiftDateLookup,
-  type ShiftTypeLookup,
 } from '@/lib/schedule/shift-lookups';
 import { useScheduleUndo } from '@/hooks/useScheduleUndo';
 import ScheduleToolbar from './_components/ScheduleToolbar';
 import { ScheduleShiftPickerPortal } from './_components/ScheduleShiftPickerPortal';
+import { ScheduleSortableEmployeeRow } from './_components/ScheduleSortableEmployeeRow';
+import {
+  SCHEDULE_DAY_LABELS,
+  SCHEDULE_GRID_ROW_STYLE,
+} from '@/lib/schedule/schedule-grid-constants';
+import { ScheduleManagementModal } from './_components/ScheduleManagementModal';
 import {
   SCHEDULE_BTN_GHOST,
   SCHEDULE_BTN_PRIMARY,
-  SCHEDULE_BTN_SECONDARY,
   SCHEDULE_DAY_TOGGLE,
   SCHEDULE_DAY_TOGGLE_IDLE,
   SCHEDULE_DAY_TOGGLE_SELECTED,
@@ -78,12 +74,7 @@ import {
   SCHEDULE_MODAL_OVERLAY,
   SCHEDULE_MODAL_PANEL,
   SCHEDULE_MODAL_PANEL_SHEET,
-  SCHEDULE_TEXTAREA,
-  ScheduleEmptyState,
-  ScheduleModalCloseButton,
   ScheduleModalHeader,
-  ScheduleModalSectionHeader,
-  ScheduleManagementSaveButton,
   ScheduleSuccessBanner,
 } from './_components/schedule-ui-primitives';
 
@@ -110,342 +101,23 @@ import {
   arrayMove,
   SortableContext,
   verticalListSortingStrategy,
-  useSortable
 } from '@dnd-kit/sortable';
 import { useSafeDndSensors } from '@/lib/dnd-sensors';
-import { CSS } from '@dnd-kit/utilities';
 import { cn } from '@/lib/utils';
 import { useReadOnly, READ_ONLY_DENY_MSG } from '@/components/providers/AuthProvider';
 import { useMobileBackOverlayStack } from '@/hooks/use-mobile-back-overlay-stack';
+import { SCHEDULE_TABLE_MIN_WIDTH } from '@/lib/schedule/grid-layout';
 import {
-  SCHEDULE_GRID_TEMPLATE,
-  SCHEDULE_TABLE_MIN_WIDTH,
-} from '@/lib/schedule/grid-layout';
-import {
-  scheduleCrosshairCellClass,
   scheduleCrosshairColumnHeaderClass,
-  scheduleCrosshairNameClass,
   type ScheduleGridFocus,
 } from '@/lib/schedule/grid-crosshair';
-import {
-  computeMgmtHistoryColumnWidths,
-  formatMgmtHistoryDateRange,
-  MGMT_HISTORY_COL_WIDTHS_STORAGE_KEY,
-  sumMgmtHistoryColumnWidthsPx,
-} from '@/lib/schedule/mgmt-history-column-widths';
-import {
-  applyManagementSaveToRawShifts,
-  buildManagementDateRange,
-  groupManagementHistoryShifts,
-  mergeManagementHistoryShiftPages,
-  MGMT_HISTORY_FIRST_PAINT_PAGES,
-  MGMT_HISTORY_MAX_CHAINED_PAGES,
-  removeManagementHistoryGroupFromRawShifts,
-  shouldContinueMgmtHistoryPagination,
-  type ManagementHistoryItem,
-  type ManagementHistoryShiftRow,
-} from '@/lib/schedule/mgmt-history';
+import { useScheduleManagementModal } from '@/hooks/use-schedule-management-modal';
 import {
   formatScheduleGridDateLabel,
-  getScheduleEmployeeNameEditAriaLabel,
-  getScheduleEmployeeNameInputName,
   getScheduleHolidayCellAriaLabel,
   getScheduleHolidayInputName,
-  getScheduleShiftCellAriaLabel,
   handleGridCellKeyboardActivate,
 } from '@/lib/schedule-grid-cell-a11y';
-
-// --- Constants Outside Component ---
-const dayLabels = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
-const SCHEDULE_GRID_STYLE: React.CSSProperties = {
-  gridTemplateColumns: SCHEDULE_GRID_TEMPLATE,
-};
-
-interface ColumnDef {
-  id: string;
-  label: string;
-  width: string;
-}
-
-const defaultHistoryColumns: ColumnDef[] = [
-  { id: 'employee_name', label: 'พนักงาน', width: '96px' },
-  { id: 'date_range', label: 'วันที่', width: '108px' },
-  { id: 'shift_type', label: 'ประเภท', width: '88px' },
-  { id: 'remark', label: 'หมายเหตุ', width: '120px' },
-  { id: 'actions', label: 'จัดการ', width: '96px' }
-];
-
-function ColumnHeader({ col, onResize, onResizeEnd, isLast = false }: {
-  col: ColumnDef;
-  onResize: (id: string, width: number) => void;
-  onResizeEnd: (id: string, width: number) => void;
-  isLast?: boolean;
-}) {
-  const isResizing = useRef(false);
-  const startX = useRef(0);
-  const startWidth = useRef(0);
-  const abortControllerRef = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (abortControllerRef.current) abortControllerRef.current.abort();
-    };
-  }, []);
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    isResizing.current = true;
-    startX.current = e.pageX;
-
-    const el = e.currentTarget.parentElement;
-    startWidth.current = el ? el.offsetWidth : (parseInt(col.width) || 150);
-
-    if (abortControllerRef.current) abortControllerRef.current.abort();
-    abortControllerRef.current = new AbortController();
-    const { signal } = abortControllerRef.current;
-
-    const handleMouseMove = (moveEvent: MouseEvent) => {
-      if (!isResizing.current) return;
-      const delta = moveEvent.pageX - startX.current;
-      const newWidth = Math.max(20, startWidth.current + delta);
-      onResize(col.id, newWidth);
-    };
-
-    const handleMouseUp = (upEvent: MouseEvent) => {
-      isResizing.current = false;
-      abortControllerRef.current?.abort();
-      abortControllerRef.current = null;
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-
-      const delta = upEvent.pageX - startX.current;
-      const finalWidth = Math.max(20, startWidth.current + delta);
-      onResizeEnd(col.id, finalWidth);
-    };
-
-    document.addEventListener('mousemove', handleMouseMove, { signal });
-    document.addEventListener('mouseup', handleMouseUp, { signal });
-    e.preventDefault();
-  };
-
-  const style = {
-    width: col.width,
-    minWidth: '20px',
-  };
-
-  return (
-    <th
-      style={style}
-      className={cn(
-        'p-3 text-[13px] font-normal text-muted-foreground border-b border-border bg-card text-center relative group select-none overflow-hidden',
-        !isLast && 'border-r border-border',
-        isLast && 'rounded-tr-3xl',
-      )}
-    >
-      <div className="whitespace-nowrap w-full px-1">{col.label}</div>
-      <div
-        onMouseDown={handleMouseDown}
-        className="absolute right-0 top-0 bottom-0 w-1 px-0.5 cursor-col-resize hover:bg-black/10 bb-transition z-20 group/resizer"
-      >
-        <div className="w-[1px] h-full bg-[#000000]/5 group-hover/resizer:bg-black/20 mx-auto" />
-      </div>
-    </th>
-  );
-}
-
-function hasManagementIndicator(metadata?: Shift['metadata']): boolean {
-  return Boolean(metadata?.is_management || metadata?.remark);
-}
-
-// --- Sub-component: SortableEmployeeRow ---
-interface SortableEmployeeRowProps {
-  id: string;
-  profile: Profile;
-  weekDays: string[];
-  shiftDateLookup: ShiftDateLookup<Shift>;
-  shiftTypeLookup: ShiftTypeLookup<ShiftTypeDisplay>;
-  onCellClick: (employeeId: string, date: string, shift: Shift | undefined, x: number, y: number) => void;
-  editingNameId: string | null;
-  nameInput: string;
-  setNameInput: (s: string) => void;
-  onNameClick: (id: string, name: string) => void;
-  onSaveName: (id: string) => void;
-  onDeleteEmployee: (id: string) => void;
-  isReadOnly?: boolean;
-  gridFocus: ScheduleGridFocus;
-  onCellFocus: (employeeId: string, date: string) => void;
-}
-
-const SortableEmployeeRow = React.memo(({
-  id, profile, weekDays, shiftDateLookup, shiftTypeLookup, onCellClick,
-  editingNameId, nameInput, setNameInput, onNameClick, onSaveName, onDeleteEmployee,
-  isReadOnly = false,
-  gridFocus,
-  onCellFocus,
-}: SortableEmployeeRowProps) => {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition: dndTransition,
-    isDragging
-  } = useSortable({ id });
-
-  const style: React.CSSProperties = {
-    ...SCHEDULE_GRID_STYLE,
-    transform: CSS.Translate.toString(transform),
-    transition: dndTransition || 'transform 150ms cubic-bezier(0.2, 0, 0, 1)',
-    zIndex: isDragging ? 100 : 1,
-    willChange: 'transform',
-  };
-
-  return (
-    <motion.div
-      ref={setNodeRef}
-      layout
-      layoutId={id}
-      style={style}
-      transition={LAYOUT_DRAG_SPRING}
-      className={cn(
-        "bb-schedule-grid grid border-b border-border bb-transition relative bg-transparent",
-        isDragging && "opacity-80 scale-[1.02] shadow-xl z-[100] bg-card ring-1 ring-border rounded-2xl cursor-grabbing"
-      )}
-    >
-      <div
-        onPointerEnter={() => onCellFocus(id, gridFocus?.date ?? weekDays[0] ?? '')}
-        className={cn(
-          'bb-schedule-name-cell w-full px-1 py-1 border-r border-b border-border flex items-center gap-0.5 bg-card sticky left-0 z-20 text-foreground font-normal bb-sticky-scroll-cell transition-colors duration-150 min-h-[48px] self-stretch',
-          scheduleCrosshairNameClass(id, gridFocus),
-        )}
-      >
-        <Tooltip delayDuration={150}>
-          <TooltipTrigger asChild>
-            <div
-              {...attributes}
-              {...(isReadOnly ? {} : listeners)}
-              className={`bb-schedule-drag-handle relative z-[1] shrink-0 p-1.5 min-h-[44px] min-w-[40px] rounded-2xl bb-transition touch-none flex items-center justify-center bg-transparent shadow-none ${isReadOnly ? 'opacity-60 cursor-not-allowed text-foreground/20' : 'cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground'}`}
-              aria-label="ลากเพื่อเปลี่ยนลำดับ"
-            >
-              <GripVertical className="w-5 h-5" />
-            </div>
-          </TooltipTrigger>
-          <TooltipPrimitive.Portal>
-            <TooltipContent side="right" align="center" sideOffset={8}>
-              ลากเพื่อเปลี่ยนลำดับ
-            </TooltipContent>
-          </TooltipPrimitive.Portal>
-        </Tooltip>
-
-        <div className="group/name relative z-[1] flex flex-1 min-w-0 items-center">
-          <div className="min-w-0 flex-1 py-0 pr-5">
-            {editingNameId === id ? (
-              <input
-                autoFocus
-                disabled={isReadOnly}
-                className="w-full h-11 bg-card border border-blue-400 text-base font-normal text-foreground px-3 rounded-2xl outline-none disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap"
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                onBlur={() => onSaveName(id)}
-                onKeyDown={(e) => e.key === 'Enter' && onSaveName(id)}
-                aria-label={getScheduleEmployeeNameEditAriaLabel(profile.full_name)}
-                name={getScheduleEmployeeNameInputName(id)}
-              />
-            ) : (
-              <button
-                type="button"
-                onClick={() => !isReadOnly && onNameClick(id, profile.full_name)}
-                disabled={isReadOnly}
-                aria-label={getScheduleEmployeeNameEditAriaLabel(profile.full_name)}
-                className={`bb-schedule-nowrap text-[15px] font-normal text-foreground whitespace-nowrap leading-tight tracking-tight transition-colors block text-left w-full ${isReadOnly ? 'cursor-not-allowed opacity-60' : 'cursor-text hover:text-blue-600'}`}
-              >
-                {profile.full_name}
-              </button>
-            )}
-          </div>
-          <HintTooltip tip="ลบพนักงานถาวร">
-            <button
-              onClick={() => onDeleteEmployee(id)}
-              disabled={isReadOnly}
-              className="absolute right-0 top-1/2 -translate-y-1/2 shrink-0 w-8 h-8 flex items-center justify-center text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-lg bb-transition opacity-0 group-hover/name:opacity-100 focus:opacity-100 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-              aria-label="ลบพนักงานถาวร"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          </HintTooltip>
-        </div>
-      </div>
-
-      {weekDays.map(date => {
-        const shift = getShiftForProfileDate(shiftDateLookup, profile.id, date);
-        const type = getShiftTypeForLocation(shiftTypeLookup, shift?.metadata?.location);
-        const dateLabel = formatScheduleGridDateLabel(date);
-        const shiftLabel = shift?.metadata?.location
-          ? (type?.label || shift.metadata.location)
-          : null;
-        const cellAriaLabel = getScheduleShiftCellAriaLabel({
-          employeeName: profile.full_name,
-          dateLabel,
-          shiftLabel,
-          isManagement: hasManagementIndicator(shift?.metadata),
-        });
-        return (
-          <div
-            key={date}
-            role="button"
-            tabIndex={isReadOnly ? -1 : 0}
-            aria-label={cellAriaLabel}
-            onClick={(e) => !isReadOnly && onCellClick(profile.id, date, shift, e.clientX, e.clientY)}
-            onKeyDown={(e) =>
-              handleGridCellKeyboardActivate(
-                e,
-                () => {
-                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                  onCellClick(
-                    profile.id,
-                    date,
-                    shift,
-                    rect.left + rect.width / 2,
-                    rect.top + rect.height / 2,
-                  );
-                },
-                isReadOnly,
-              )
-            }
-            onPointerEnter={() => onCellFocus(profile.id, date)}
-            onPointerDown={() => onCellFocus(profile.id, date)}
-            className={cn(
-              'p-1 border-r last:border-0 border-border min-h-[48px] group/cell relative transition-colors duration-150',
-              scheduleCrosshairCellClass(profile.id, date, gridFocus),
-              isReadOnly ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
-            )}
-            title={shift?.metadata?.remark || (shift?.metadata?.is_management ? 'ลา / เปลี่ยนกะ' : '')}
-          >
-            {shift && (shift.status && shift.metadata?.location) ? (
-              <div className="relative z-[1] h-full w-full">
-                <div
-                  className={`bb-schedule-nowrap h-full w-full rounded-lg border px-2 py-1.5 flex justify-center items-center text-center whitespace-nowrap bb-transition group-hover/cell:scale-[0.97] group-hover/cell:shadow-md shadow-sm ${type?.className || 'bb-pastel-surface bg-card border-border text-[#000000]'}`}
-                  style={type?.style}
-                >
-                  <span className="bb-schedule-nowrap text-[14.5px] font-normal leading-none tracking-tight whitespace-nowrap">{type?.label || shift.metadata?.location}</span>
-                </div>
-                {hasManagementIndicator(shift.metadata) && (
-                  <div
-                    className="bb-schedule-mgmt-indicator pointer-events-none absolute top-2.5 right-2.5 z-10 h-1.5 w-1.5 rounded-full bg-blue-400/60"
-                    aria-hidden
-                  />
-                )}
-              </div>
-            ) : (
-              <div className="relative z-[1] h-full w-full rounded-lg border border-transparent bb-transition group-hover/cell:bg-gray-100/50" />
-            )}
-          </div>
-        );
-      })}
-    </motion.div>
-  );
-});
-
-SortableEmployeeRow.displayName = 'SortableEmployeeRow';
 
 type ScheduleHoliday = { id: string; date: string; name: string };
 
@@ -491,8 +163,6 @@ export default function ScheduleClient({
   }, [isReadOnly, showPageNotice]);
   const [isCopyingPreviousWeek, setIsCopyingPreviousWeek] = useState(false);
   const [showCopyPreviousWeekConfirm, setShowCopyPreviousWeekConfirm] = useState(false);
-  const [confirmDeleteHistoryItem, setConfirmDeleteHistoryItem] =
-    useState<ManagementHistoryItem | null>(null);
   const [confirmDeleteEmployeeId, setConfirmDeleteEmployeeId] = useState<string | null>(null);
   const [showGoogleSheetSyncConfirm, setShowGoogleSheetSyncConfirm] = useState(false);
   const [googleSheetSyncOutcome, setGoogleSheetSyncOutcome] = useState<{
@@ -539,9 +209,6 @@ export default function ScheduleClient({
   const [editingHoliday, setEditingHoliday] = useState<string | null>(null);
   const [holidayInput, setHolidayInput] = useState('');
 
-  const [mgmtColumns, setMgmtColumns] = useState<ColumnDef[]>(defaultHistoryColumns);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-
   // States สำหรับ Portal ตำแหน่ง Dropdown
   const handleCellFocus = useCallback((employeeId: string, date: string) => {
     setGridFocus({ employeeId, date });
@@ -551,113 +218,11 @@ export default function ScheduleClient({
     setGridFocus(null);
   }, []);
 
-  useEffect(() => {
-    localStorage.removeItem(MGMT_HISTORY_COL_WIDTHS_STORAGE_KEY);
-    localStorage.removeItem('blackandbrew-shift-history-col-widths');
-    localStorage.removeItem('blackandbrew-shift-history-col-widths-v2');
-  }, []);
-
   const [editingNameId, setEditingNameId] = useState<string | null>(null);
   const [nameInput, setNameInput] = useState('');
 
   const [showAddEmployeeModal, setShowAddEmployeeModal] = useState(false);
   const [newEmployeeName, setNewEmployeeName] = useState('');
-
-  const [editingHistoryId, setEditingHistoryId] = useState<string | null>(null);
-  const [originalHistoryRange, setOriginalHistoryRange] = useState<{
-    employeeId: string;
-    start: string;
-    end: string;
-  } | null>(null);
-  const [showManagementModal, setShowManagementModal] = useState(false);
-  const [managementForm, setManagementForm] = useState({
-    employeeId: '',
-    shiftType: '6:30',
-    startDate: '',
-    endDate: '',
-    remark: ''
-  });
-
-  const [mgmtRawShifts, setMgmtRawShifts] = useState<ManagementHistoryShiftRow[]>([]);
-  const [, setMgmtHistoryCursor] = useState<string | null>(null);
-  const [mgmtHistoryHasMore, setMgmtHistoryHasMore] = useState(true);
-  const [mgmtHistoryLoading, setMgmtHistoryLoading] = useState(false);
-  const [mgmtHistoryLoadingMore, setMgmtHistoryLoadingMore] = useState(false);
-  const mgmtModalScrollRef = useRef<HTMLDivElement>(null);
-  const mgmtHistoryScrollRef = useRef<HTMLDivElement>(null);
-  const mgmtHistoryLoadMoreRef = useRef<HTMLTableRowElement>(null);
-  const mgmtFetchGenerationRef = useRef(0);
-  const mgmtHistoryHasMoreRef = useRef(true);
-  const mgmtHistoryCursorRef = useRef<string | null>(null);
-  const mgmtRawShiftsRef = useRef<ManagementHistoryShiftRow[]>([]);
-  const mgmtHistoryLoadingRef = useRef(false);
-  const [historyFilter, setHistoryFilter] = useState({ start: '', end: '' });
-  const [saveSuccess, setSaveSuccess] = useState(false);
-
-  const mgmtHistory = useMemo(() => {
-    if (mgmtRawShifts.length === 0) return [];
-    return groupManagementHistoryShifts(mgmtRawShifts, shiftTypes);
-  }, [mgmtRawShifts, shiftTypes]);
-
-  const scheduleOverlayLayers = useMemo(
-    () => [
-      {
-        active: selectedCell !== null,
-        dismiss: () => setSelectedCell(null),
-      },
-      {
-        active: showShiftSettingsModal,
-        dismiss: () => {
-          if (!shiftSettingsSaving) setShowShiftSettingsModal(false);
-        },
-      },
-      {
-        active: showManagementModal,
-        dismiss: () => {
-          if (editingHistoryId) {
-            setEditingHistoryId(null);
-            setOriginalHistoryRange(null);
-            setManagementForm({
-              employeeId: '',
-              shiftType: '6:30',
-              startDate: '',
-              endDate: '',
-              remark: '',
-            });
-          } else {
-            setShowManagementModal(false);
-          }
-        },
-      },
-      {
-        active: showAddEmployeeModal,
-        dismiss: () => setShowAddEmployeeModal(false),
-      },
-      {
-        active: showRegularHolidayModal,
-        dismiss: () => setShowRegularHolidayModal(false),
-      },
-      {
-        active: showCopyPreviousWeekConfirm,
-        dismiss: () => {
-          if (!isCopyingPreviousWeek) setShowCopyPreviousWeekConfirm(false);
-        },
-      },
-    ],
-    [
-      selectedCell,
-      showShiftSettingsModal,
-      shiftSettingsSaving,
-      showManagementModal,
-      editingHistoryId,
-      showAddEmployeeModal,
-      showRegularHolidayModal,
-      showCopyPreviousWeekConfirm,
-      isCopyingPreviousWeek,
-    ],
-  );
-
-  useMobileBackOverlayStack('schedule-overlay', scheduleOverlayLayers);
 
   const handleSaveShiftSettings = useCallback(async (entries: ShiftTypeEntry[]) => {
     if (blockIfReadOnly()) return;
@@ -699,7 +264,7 @@ export default function ScheduleClient({
     } finally {
       setShiftSettingsSaving(false);
     }
-  }, [blockIfReadOnly]);
+  }, [blockIfReadOnly, showPageNotice]);
 
   const [regularHolidays, setRegularHolidays] = useState<RegularHolidayMap>(initialRegularHolidays);
   const [holidayFormEmployee, setHolidayFormEmployee] = useState<string>('');
@@ -814,7 +379,7 @@ export default function ScheduleClient({
     } catch (error) {
       console.error('Failed to parse cached regular holidays for migration:', error);
     }
-  }, [hasServerRegularHolidayData, profiles, router]);
+  }, [hasServerRegularHolidayData, profiles, router, showPageNotice]);
 
   const handleSaveRegularHolidays = async () => {
     if (blockIfReadOnly()) return;
@@ -1047,345 +612,65 @@ export default function ScheduleClient({
     blockIfReadOnly,
   });
 
-  const fetchMgmtHistory = useCallback(async ({ reset = false }: { reset?: boolean } = {}) => {
-    if (!reset && mgmtHistoryLoadingRef.current) return;
+  const scheduleManagement = useScheduleManagementModal({
+    profiles,
+    orderedProfileIds,
+    shiftTypes,
+    shifts,
+    setShifts,
+    weekDays,
+    loading,
+    setLoading,
+    blockIfReadOnly,
+    showPageNotice,
+    pushToHistory,
+  });
 
-    const generation = ++mgmtFetchGenerationRef.current;
-    const hadRows = mgmtRawShiftsRef.current.length > 0;
-
-    if (reset) {
-      if (!hadRows) setMgmtHistoryLoading(true);
-    } else {
-      mgmtHistoryLoadingRef.current = true;
-      setMgmtHistoryLoadingMore(true);
-    }
-
-    try {
-      let cursor = reset ? null : mgmtHistoryCursorRef.current;
-      let accumulated = reset ? [] : [...mgmtRawShiftsRef.current];
-      let hasMore = true;
-      let pagesLoaded = 0;
-      const maxPages = reset ? MGMT_HISTORY_MAX_CHAINED_PAGES : 1;
-      const firstPaintPages = reset ? MGMT_HISTORY_FIRST_PAINT_PAGES : maxPages;
-
-      while (hasMore && pagesLoaded < maxPages) {
-        if (generation !== mgmtFetchGenerationRef.current) return;
-
-        const result = await fetchManagementHistoryPage({
-          cursor,
-          startDate: historyFilter.start || undefined,
-          endDate: historyFilter.end || undefined,
-        });
-
-        if (generation !== mgmtFetchGenerationRef.current) return;
-
-        if (!result.success) {
-          console.error('Supabase Error:', result.error);
-          break;
-        }
-
-        const batch = result.batch as ManagementHistoryShiftRow[];
-        const rawBatchSize = result.rawBatchSize ?? batch.length;
-
-        accumulated =
-          reset && pagesLoaded === 0
-            ? batch
-            : mergeManagementHistoryShiftPages(accumulated, batch);
-
-        hasMore = result.hasMore;
-        cursor = result.cursor;
-        pagesLoaded += 1;
-
-        mgmtHistoryCursorRef.current = cursor;
-        mgmtRawShiftsRef.current = accumulated;
-        mgmtHistoryHasMoreRef.current = hasMore;
-
-        setMgmtHistoryCursor(cursor);
-        setMgmtHistoryHasMore(hasMore);
-        setMgmtRawShifts(accumulated);
-
-        if (reset && pagesLoaded === firstPaintPages) {
-          setMgmtHistoryLoading(false);
-          if (hasMore && shouldContinueMgmtHistoryPagination(rawBatchSize, batch.length, pagesLoaded)) {
-            setMgmtHistoryLoadingMore(true);
-          }
-        }
-
-        if (!reset) break;
-
-        if (!shouldContinueMgmtHistoryPagination(rawBatchSize, batch.length, pagesLoaded)) {
-          break;
-        }
-      }
-    } finally {
-      if (!reset) {
-        mgmtHistoryLoadingRef.current = false;
-      }
-      if (generation === mgmtFetchGenerationRef.current) {
-        setMgmtHistoryLoading(false);
-        setMgmtHistoryLoadingMore(false);
-      }
-    }
-  }, [historyFilter]);
-
-  const getMgmtHistoryScrollRoot = useCallback(() => {
-    if (typeof window === 'undefined') return mgmtHistoryScrollRef.current;
-    return window.matchMedia('(min-width: 768px)').matches
-      ? mgmtHistoryScrollRef.current
-      : mgmtModalScrollRef.current;
-  }, []);
-
-  const prefetchMgmtHistoryIfShort = useCallback(() => {
-    const el = getMgmtHistoryScrollRoot();
-    if (!el || !mgmtHistoryHasMoreRef.current || mgmtHistoryLoadingRef.current) return;
-    if (el.scrollHeight <= el.clientHeight + 12) {
-      void fetchMgmtHistory();
-    }
-  }, [fetchMgmtHistory, getMgmtHistoryScrollRoot]);
-
-  useEffect(() => {
-    void fetchMgmtHistory({ reset: true });
-  }, [fetchMgmtHistory]);
-
-  useEffect(() => {
-    if (!showManagementModal) return;
-    if (mgmtRawShiftsRef.current.length === 0 && !mgmtHistoryLoadingRef.current) {
-      void fetchMgmtHistory({ reset: true });
-    }
-  }, [showManagementModal, fetchMgmtHistory]);
-
-  useEffect(() => {
-    if (!showManagementModal || mgmtHistoryLoading) return;
-    prefetchMgmtHistoryIfShort();
-  }, [
-    mgmtHistory.length,
-    mgmtHistoryLoading,
-    mgmtHistoryHasMore,
-    prefetchMgmtHistoryIfShort,
-    showManagementModal,
-  ]);
-
-  useEffect(() => {
-    if (!showManagementModal) return;
-    const target = mgmtHistoryLoadMoreRef.current;
-    if (!target) return;
-
-    const root = getMgmtHistoryScrollRoot();
-    if (!root) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting && mgmtHistoryHasMoreRef.current && !mgmtHistoryLoadingRef.current) {
-          void fetchMgmtHistory();
-        }
+  const scheduleOverlayLayers = useMemo(
+    () => [
+      {
+        active: selectedCell !== null,
+        dismiss: () => setSelectedCell(null),
       },
-      { root, rootMargin: '160px' },
-    );
-
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [
-    fetchMgmtHistory,
-    getMgmtHistoryScrollRoot,
-    mgmtHistoryHasMore,
-    mgmtHistory.length,
-    mgmtHistoryLoadingMore,
-    showManagementModal,
-  ]);
-
-  useEffect(() => {
-    if (!showManagementModal) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- reset column widths when modal closes
-      setMgmtColumns(defaultHistoryColumns);
-      return;
-    }
-
-    const rows = mgmtHistory.map((item) => ({
-      employeeName: item.employee_name,
-      dateRange: formatMgmtHistoryDateRange(item.startDate, item.endDate),
-      shiftTypeLabel:
-        shiftTypes.find((t) => t.value === item.location)?.label || item.location || '',
-      remark: item.remark || '-',
-    }));
-
-    const widths = computeMgmtHistoryColumnWidths(defaultHistoryColumns, rows);
-    setMgmtColumns((prev) =>
-      prev.map((col) => ({
-        ...col,
-        width: `${widths[col.id] ?? (parseInt(col.width, 10) || 100)}px`,
-      })),
-    );
-  }, [mgmtHistory, shiftTypes, showManagementModal]);
-
-  const handleColumnResize = useCallback((id: string, width: number) => {
-    setMgmtColumns(prev => prev.map(col => col.id === id ? { ...col, width: `${width}px` } : col));
-  }, []);
-
-  const handleColumnResizeEnd = useCallback((id: string, width: number) => {
-    setMgmtColumns(prev =>
-      prev.map(col => col.id === id ? { ...col, width: `${width}px` } : col),
-    );
-  }, []);
-
-  const mgmtTableWidth = useMemo(
-    () => sumMgmtHistoryColumnWidthsPx(mgmtColumns),
-    [mgmtColumns],
+      {
+        active: showShiftSettingsModal,
+        dismiss: () => {
+          if (!shiftSettingsSaving) setShowShiftSettingsModal(false);
+        },
+      },
+      {
+        active: scheduleManagement.showManagementModal,
+        dismiss: scheduleManagement.dismissManagementOverlay,
+      },
+      {
+        active: showAddEmployeeModal,
+        dismiss: () => setShowAddEmployeeModal(false),
+      },
+      {
+        active: showRegularHolidayModal,
+        dismiss: () => setShowRegularHolidayModal(false),
+      },
+      {
+        active: showCopyPreviousWeekConfirm,
+        dismiss: () => {
+          if (!isCopyingPreviousWeek) setShowCopyPreviousWeekConfirm(false);
+        },
+      },
+    ],
+    [
+      selectedCell,
+      showShiftSettingsModal,
+      shiftSettingsSaving,
+      scheduleManagement.showManagementModal,
+      scheduleManagement.dismissManagementOverlay,
+      showAddEmployeeModal,
+      showRegularHolidayModal,
+      showCopyPreviousWeekConfirm,
+      isCopyingPreviousWeek,
+    ],
   );
 
-  const handleEditHistory = (item: ManagementHistoryItem) => {
-    setEditingHistoryId(item.id);
-    setOriginalHistoryRange({
-      employeeId: item.employee_id,
-      start: item.startDate,
-      end: item.endDate
-    });
-    setManagementForm({
-      employeeId: item.employee_id,
-      shiftType: item.location ?? item.metadata?.location ?? '6:30',
-      startDate: item.startDate.split('T')[0],
-      endDate: item.endDate.split('T')[0],
-      remark: item.remark || ''
-    });
-    
-    const formContainer = document.querySelector('.management-form-container');
-    if (formContainer) {
-      formContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  };
-
-  const cancelEditHistory = () => {
-    setEditingHistoryId(null);
-    setOriginalHistoryRange(null);
-    setManagementForm({ employeeId: '', shiftType: '6:30', startDate: '', endDate: '', remark: '' });
-  };
-
-  const requestDeleteHistory = (historyItem: ManagementHistoryItem) => {
-    if (blockIfReadOnly()) return;
-    setConfirmDeleteHistoryItem(historyItem);
-  };
-
-  const executeDeleteHistory = async () => {
-    const historyItem = confirmDeleteHistoryItem;
-    if (!historyItem) return;
-
-    setConfirmDeleteId(historyItem.id);
-    const previousRaw = [...mgmtRawShiftsRef.current];
-    const nextRaw = removeManagementHistoryGroupFromRawShifts(previousRaw, historyItem);
-    mgmtRawShiftsRef.current = nextRaw;
-    setMgmtRawShifts(nextRaw);
-
-    try {
-      const { success, error } = await deleteManagementHistoryRange(
-        historyItem.employee_id,
-        historyItem.startDate,
-        historyItem.endDate
-      );
-
-      if (!success) {
-        throw new Error(resolveActionError(error, 'ลบประวัติไม่สำเร็จ กรุณาลองใหม่'));
-      }
-
-      const { data: freshShifts } = await supabase
-        .from('shifts')
-        .select('id, employee_id, status, start_time, end_time, metadata')
-        .gte('start_time', weekDays[0] + 'T00:00:00')
-        .lte('start_time', weekDays[6] + 'T23:59:59');
-      if (freshShifts) setShifts(freshShifts);
-
-    } catch (err: unknown) {
-      console.error('Failed to delete history:', err);
-      mgmtRawShiftsRef.current = previousRaw;
-      setMgmtRawShifts(previousRaw);
-      showPageNotice(toUserFacingError(err, 'ไม่สามารถลบประวัติได้ กรุณาลองใหม่'));
-    } finally {
-      setConfirmDeleteId(null);
-      setConfirmDeleteHistoryItem(null);
-    }
-  };
-
-  const handleSaveManagement = async () => {
-    if (blockIfReadOnly()) return;
-    if (!managementForm.employeeId || !managementForm.startDate || !managementForm.endDate) {
-      showPageNotice('กรุณากรอกข้อมูลให้ครบถ้วน (พนักงาน, วันเริ่มต้น, วันสิ้นสุด)');
-      return;
-    }
-
-    setLoading(true);
-    pushToHistory(profiles, orderedProfileIds, shifts);
-
-    const employeeId = managementForm.employeeId;
-    const startDate = managementForm.startDate;
-    const endDate = managementForm.endDate;
-    const previousRange =
-      editingHistoryId && originalHistoryRange
-        ? {
-            employeeId: originalHistoryRange.employeeId,
-            startDate: originalHistoryRange.start.split('T')[0],
-            endDate: originalHistoryRange.end.split('T')[0],
-          }
-        : undefined;
-    const affectedDates = new Set<string>([
-      ...buildManagementDateRange(startDate, endDate),
-      ...(previousRange
-        ? buildManagementDateRange(previousRange.startDate, previousRange.endDate)
-        : []),
-    ]);
-    const previousShifts = [...shifts];
-    const previousRawHistory = [...mgmtRawShiftsRef.current];
-
-    try {
-      const result = await saveManagementHistoryRange({
-        employeeId,
-        startDate,
-        endDate,
-        shiftType: managementForm.shiftType,
-        remark: managementForm.remark,
-        previousRange,
-      });
-
-      if (!result.success) {
-        throw new Error(
-          resolveActionError(result.error, 'บันทึกประวัติการจัดการไม่สำเร็จ กรุณาลองใหม่'),
-        );
-      }
-
-      const insertedShifts = (result.data ?? []) as ManagementHistoryShiftRow[];
-
-      setShifts((prev) => {
-        const filtered = prev.filter((s) => {
-          const sDate = s.start_time.split('T')[0];
-          const empIdMatch =
-            s.employee_id === employeeId ||
-            (s as ShiftWithJoinedProfile).profile_id === employeeId;
-          return !(empIdMatch && affectedDates.has(sDate));
-        });
-        return [...filtered, ...insertedShifts];
-      });
-
-      const nextRawHistory = applyManagementSaveToRawShifts(previousRawHistory, {
-        employeeId,
-        startDate,
-        endDate,
-        previousRange,
-        inserted: insertedShifts,
-      });
-      mgmtRawShiftsRef.current = nextRawHistory;
-      setMgmtRawShifts(nextRawHistory);
-
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 3000);
-      setEditingHistoryId(null);
-      setOriginalHistoryRange(null);
-      setManagementForm({ employeeId: '', shiftType: '6:30', startDate: '', endDate: '', remark: '' });
-    } catch (err: unknown) {
-      setShifts(previousShifts);
-      mgmtRawShiftsRef.current = previousRawHistory;
-      setMgmtRawShifts(previousRawHistory);
-      showPageNotice(toUserFacingError(err, 'เกิดข้อผิดพลาดในการบันทึกข้อมูล กรุณาลองใหม่'));
-    } finally {
-      setLoading(false);
-    }
-  };
+  useMobileBackOverlayStack('schedule-overlay', scheduleOverlayLayers);
 
   const sensors = useSafeDndSensors();
 
@@ -1611,6 +896,10 @@ export default function ScheduleClient({
     }
   };
 
+  const loadScheduleWeekGridRef = useRef<
+    (weekStart: string, weekEnd: string) => Promise<void>
+  >(async () => {});
+
   const loadScheduleWeekGrid = useCallback(async (weekStart: string, weekEnd: string) => {
     const generation = ++refreshGenerationRef.current;
     clientRefreshEmptyRetriesRef.current = 0;
@@ -1624,7 +913,7 @@ export default function ScheduleClient({
         clearClientRefreshRetry();
         clientRefreshRetryRef.current = setTimeout(() => {
           clientRefreshRetryRef.current = null;
-          void loadScheduleWeekGrid(weekStart, weekEnd);
+          void loadScheduleWeekGridRef.current(weekStart, weekEnd);
         }, 400);
         return;
       }
@@ -1647,6 +936,10 @@ export default function ScheduleClient({
       }
     }
   }, [clearClientRefreshRetry]);
+
+  useEffect(() => {
+    loadScheduleWeekGridRef.current = loadScheduleWeekGrid;
+  }, [loadScheduleWeekGrid]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -1908,7 +1201,7 @@ export default function ScheduleClient({
         onShowRegularHolidayModal={() => setShowRegularHolidayModal(true)}
         onShowManagementModal={() => {
           setSelectedCell(null);
-          setShowManagementModal(true);
+          scheduleManagement.openManagementModal();
         }}
         onExportScheduleImage={exportScheduleImage}
         onSyncGoogleSheet={requestSyncGoogleSheet}
@@ -1938,7 +1231,7 @@ export default function ScheduleClient({
               <div className="sticky top-0 z-[16] shrink-0 bg-card">
                 <div
                   className="bb-schedule-grid bb-schedule-holiday-band grid border-b border-border dark:bb-pastel-surface"
-                  style={SCHEDULE_GRID_STYLE}
+                  style={SCHEDULE_GRID_ROW_STYLE}
                 >
                   <div className="bb-schedule-name-cell bb-schedule-corner-label px-2 py-2 border-r border-b border-border flex items-center justify-center sticky left-0 z-20 font-normal md:static bb-sticky-scroll-cell">
                     <span className="bb-schedule-nowrap whitespace-nowrap">นักขัตฤกษ์</span>
@@ -2000,7 +1293,7 @@ export default function ScheduleClient({
 
                 <div
                   className="bb-schedule-grid bb-schedule-day-header grid bg-card border-b border-border shrink-0"
-                  style={SCHEDULE_GRID_STYLE}
+                  style={SCHEDULE_GRID_ROW_STYLE}
                 >
                 <div className="bb-schedule-name-cell bb-schedule-corner-label px-2 py-2 border-r border-b border-border flex items-center justify-center bg-card sticky left-0 z-20 text-foreground font-normal bb-sticky-scroll-cell">
                   <span className="bb-schedule-nowrap whitespace-nowrap">พนักงาน</span>
@@ -2018,7 +1311,7 @@ export default function ScheduleClient({
                       )}
                     >
                       <div className="relative z-[1] flex flex-col items-center">
-                        <div className="bb-schedule-weekday">{dayLabels[d.getDay()]}</div>
+                        <div className="bb-schedule-weekday">{SCHEDULE_DAY_LABELS[d.getDay()]}</div>
                         <div className={cn('bb-schedule-date-num', isToday && 'is-today')}>{d.getDate()}</div>
                       </div>
                     </div>
@@ -2041,7 +1334,7 @@ export default function ScheduleClient({
                       const p = profileById.get(pid);
                       if (!p) return null;
                       return (
-                        <SortableEmployeeRow
+                        <ScheduleSortableEmployeeRow
                           key={p.id}
                           id={p.id}
                           profile={p}
@@ -2069,7 +1362,7 @@ export default function ScheduleClient({
                     const p = profileById.get(pid);
                     if (!p) return null;
                     return (
-                      <SortableEmployeeRow
+                      <ScheduleSortableEmployeeRow
                         key={p.id}
                         id={p.id}
                         profile={p}
@@ -2094,7 +1387,7 @@ export default function ScheduleClient({
 
               <div
                 className="bb-schedule-grid bb-schedule-foh-row grid border-t border-border bg-muted/50 sticky bottom-0 z-[15]"
-                style={SCHEDULE_GRID_STYLE}
+                style={SCHEDULE_GRID_ROW_STYLE}
               >
                 <div className="bb-schedule-name-cell px-2 py-1.5 border-r border-b border-border flex items-center justify-center bg-card/80 sticky left-0 z-20 bb-sticky-scroll-cell">
                 </div>
@@ -2200,265 +1493,36 @@ export default function ScheduleClient({
         onSave={handleSaveShiftSettings}
       />
 
-      <ModalPortal>
-      <FadeModalScaffold
-        open={showManagementModal}
-        onClose={() => setShowManagementModal(false)}
-        zIndex={APP_MODAL_ABOVE_FAB_Z_INDEX}
-        overlayClassName={SCHEDULE_MODAL_OVERLAY}
-        panelClassName={cn(
-          SCHEDULE_MODAL_PANEL,
-          'max-h-[90dvh] max-md:h-[90dvh] min-h-0 overflow-hidden md:w-fit md:max-w-[calc(100vw-2rem)] pb-[env(safe-area-inset-bottom)]',
-        )}
-        panelOnClick={(e) => e.stopPropagation()}
-        aria-label="จัดการพนักงานและกะ"
-      >
-            <ScheduleModalCloseButton onClose={() => setShowManagementModal(false)} />
-
-            <div
-              ref={mgmtModalScrollRef}
-              className="flex flex-1 min-h-0 min-w-0 overflow-y-auto md:overflow-hidden flex-col md:flex-row md:items-stretch bb-smooth-scroll overscroll-y-contain"
-            >
-            <div className="w-full md:w-[340px] flex flex-col border-b md:border-b-0 md:border-r border-border shrink-0 md:min-h-0 md:self-stretch">
-              <ScheduleModalSectionHeader
-                icon={<UserCog className="w-5 h-5" strokeWidth={1.5} />}
-                title="การลา / เปลี่ยนกะ"
-                tone="accent"
-                className="management-form-container"
-              />
-
-              <div className="p-5 space-y-5 md:flex-1 md:min-h-0 md:overflow-y-auto md:bb-smooth-scroll">
-                <div className="space-y-1.5">
-                  <label className={SCHEDULE_FORM_LABEL}>พนักงาน</label>
-                  <RoundedSelect
-                    value={managementForm.employeeId}
-                    onChange={(e) => setManagementForm(prev => ({ ...prev, employeeId: e.target.value }))}
-                    wrapperClassName="w-full"
-                  >
-                    <option value="">เลือกพนักงาน...</option>
-                    {profiles.map(p => (
-                      <option key={p.id} value={p.id}>{p.full_name}</option>
-                    ))}
-                  </RoundedSelect>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className={SCHEDULE_FORM_LABEL}>กะงาน / ประเภทการลา</label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {shiftTypes.map(t => (
-                      <button
-                        key={t.value}
-                        type="button"
-                        onClick={() => setManagementForm(prev => ({ ...prev, shiftType: t.value }))}
-                        className={cn(
-                          'h-10 w-full cursor-pointer truncate rounded-2xl border px-2 text-center text-[13px] font-normal shadow-sm bb-transition active:scale-[0.97]',
-                          t.className,
-                          managementForm.shiftType === t.value && 'ring-2 ring-foreground/15 ring-offset-1 ring-offset-card',
-                        )}
-                        style={t.style}
-                      >
-                        {t.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className={SCHEDULE_FORM_LABEL}>ระบุช่วงวันที่</label>
-                  <ClickableDateRangePicker
-                    startValue={managementForm.startDate}
-                    endValue={managementForm.endDate}
-                    onChange={({ start, end }) => setManagementForm(prev => ({ ...prev, startDate: start, endDate: end }))}
-                    containerClassName="w-full"
-                  />
-                </div>
-
-                <div className="space-y-1.5 pt-1">
-                  <label className={SCHEDULE_FORM_LABEL}>หมายเหตุ</label>
-                  <textarea
-                    name="schedule-management-remark"
-                    placeholder="รายละเอียดเพิ่มเติม..."
-                    className={SCHEDULE_TEXTAREA}
-                    value={managementForm.remark}
-                    onChange={(e) => setManagementForm(prev => ({ ...prev, remark: e.target.value }))}
-                  />
-                </div>
-              </div>
-
-              <div className={SCHEDULE_MODAL_FOOTER}>
-                <button
-                  onClick={editingHistoryId ? cancelEditHistory : () => setShowManagementModal(false)}
-                  className={cn(SCHEDULE_BTN_SECONDARY, 'flex-1')}
-                >
-                  {editingHistoryId ? 'ยกเลิกการแก้ไข' : 'ปิดหน้าต่าง'}
-                </button>
-                <ScheduleManagementSaveButton
-                  showSuccess={saveSuccess}
-                  isUpdate={Boolean(editingHistoryId)}
-                  disabled={loading}
-                  onClick={handleSaveManagement}
-                  className={cn(editingHistoryId && 'bg-blue-600 hover:opacity-100 hover:bg-blue-700')}
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-col min-w-0 w-full shrink-0 md:flex-1 md:min-h-0 md:overflow-hidden md:w-fit md:max-w-full md:self-stretch bg-muted/10">
-              <ScheduleModalSectionHeader
-                icon={<CalendarDays className="w-5 h-5" strokeWidth={1.5} />}
-                title="ประวัติ"
-                tone="calendar"
-                className="pr-14"
-              />
-
-              <div className="p-4 border-b border-border bg-card/80 shrink-0">
-                  <ClickableDateRangePicker
-                    startValue={historyFilter.start}
-                    endValue={historyFilter.end}
-                    onChange={({ start, end }) => setHistoryFilter({ start, end })}
-                    startPlaceholder="กรองตั้งแต่วันที่"
-                    endPlaceholder="ถึงวันที่"
-                    containerClassName="w-full"
-                  />
-              </div>
-
-              <div
-                ref={mgmtHistoryScrollRef}
-                className="max-md:shrink-0 md:flex-1 md:min-h-0 md:overflow-y-auto md:overscroll-y-contain bb-smooth-scroll px-5 pt-5 pb-5"
-              >
-                {mgmtHistoryLoading && mgmtHistory.length === 0 ? (
-                  <ScheduleEmptyState
-                    icon={<LoadingIcon size="lg" />}
-                    message="กำลังโหลดประวัติ..."
-                  />
-                ) : mgmtHistory.length === 0 ? (
-                  <ScheduleEmptyState
-                    icon={<CalendarDays className="w-8 h-8" />}
-                    message="ไม่พบประวัติการจัดการ"
-                  />
-                ) : (
-                  <div className="w-fit max-w-full overflow-x-auto bb-smooth-scroll-chain-y bb-smooth-scroll border border-border rounded-2xl">
-                    <table
-                      className="text-left border-collapse"
-                      style={{ tableLayout: 'fixed', width: mgmtTableWidth }}
-                    >
-                      <colgroup>
-                        {mgmtColumns.map((col) => (
-                          <col key={col.id} style={{ width: col.width }} />
-                        ))}
-                      </colgroup>
-                      <thead className="sticky top-0 z-10 bg-card shadow-sm">
-                        <tr>
-                          {mgmtColumns.map((col, index) => (
-                            <ColumnHeader
-                              key={col.id}
-                              col={col}
-                              isLast={index === mgmtColumns.length - 1}
-                              onResize={handleColumnResize}
-                              onResizeEnd={handleColumnResizeEnd}
-                            />
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {mgmtHistory.map((item, rowIndex) => (
-                          <tr
-                            key={item.id}
-                            className={cn(
-                              'border-b border-border hover:bg-muted/30 transition-colors',
-                              rowIndex === mgmtHistory.length - 1 && 'last:border-b-0',
-                            )}
-                          >
-                            <td className="p-3 text-[13px] font-normal text-foreground border-r border-border whitespace-nowrap bg-transparent">
-                              {item.employee_name}
-                            </td>
-                            <td className="p-3 text-[12px] font-normal text-foreground border-r border-border whitespace-pre-line bg-transparent">
-                              {formatMgmtHistoryDateRange(item.startDate, item.endDate)}
-                            </td>
-                            <td className="p-3 text-[12px] font-normal text-foreground border-r border-border whitespace-nowrap bg-transparent">
-                              <span
-                                className={`px-2 py-0.5 rounded-full ${item.color} border inline-block bb-pastel-surface`}
-                                style={item.colorStyle}
-                              >
-                                {shiftTypes.find((t) => t.value === item.location)?.label || item.location}
-                              </span>
-                            </td>
-                            <td className={cn(
-                              'p-3 text-[12px] font-normal text-foreground border-r border-border bg-transparent',
-                              (item.remark || '-').length <= 24
-                                ? 'whitespace-nowrap'
-                                : 'whitespace-normal break-words [overflow-wrap:anywhere]',
-                            )}>
-                              {item.remark || '-'}
-                            </td>
-                            <td className={cn(
-                              'p-3 text-center bg-transparent',
-                              rowIndex === mgmtHistory.length - 1 && 'rounded-br-3xl',
-                            )}>
-                              <div className="flex items-center justify-center gap-1.5">
-                                <HintTooltip tip="แก้ไขประวัติ">
-                                  <button
-                                    onClick={() => handleEditHistory(item)}
-                                    className="p-1.5 text-muted-foreground hover:text-blue-600 hover:bg-blue-50 rounded-lg bb-transition flex items-center justify-center"
-                                    aria-label="แก้ไขประวัติ"
-                                  >
-                                    <Pencil className="w-4 h-4" />
-                                  </button>
-                                </HintTooltip>
-                                <HintTooltip tip="ลบประวัติการจัดการ">
-                                  <button
-                                    onClick={() => requestDeleteHistory(item)}
-                                    disabled={confirmDeleteId === item.id}
-                                    className="p-1.5 text-muted-foreground hover:text-red-600 hover:bg-red-50 rounded-lg bb-transition flex items-center justify-center disabled:opacity-50"
-                                    aria-label="ลบประวัติการจัดการ"
-                                  >
-                                    {confirmDeleteId === item.id ? <LoadingIcon size="md" /> : <Trash2 className="w-4 h-4" />}
-                                  </button>
-                                </HintTooltip>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                        {(mgmtHistoryHasMore || mgmtHistoryLoadingMore) && (
-                          <tr ref={mgmtHistoryLoadMoreRef}>
-                            <td colSpan={5} className="p-3 text-center text-muted-foreground text-[12px] bg-transparent">
-                              {mgmtHistoryLoadingMore ? (
-                                <span className="inline-flex items-center gap-2">
-                                  <LoadingIcon size="md" />
-                                  กำลังโหลดประวัติเพิ่มเติม...
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => void fetchMgmtHistory()}
-                                  className="text-emerald-700 hover:text-emerald-800 underline underline-offset-2 cursor-pointer"
-                                >
-                                  โหลดประวัติเก่าเพิ่มเติม
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                        )}
-                        {!mgmtHistoryHasMore && !mgmtHistoryLoadingMore && mgmtHistory.length > 0 && (
-                          <tr>
-                            <td colSpan={5} className="p-3 text-center text-muted-foreground text-[12px] bg-transparent">
-                              แสดงครบแล้ว
-                            </td>
-                          </tr>
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
-
-              <div className={cn(SCHEDULE_MODAL_FOOTER, 'hidden md:flex pointer-events-none')} aria-hidden="true">
-                <div className="flex-1 h-11 md:py-3" />
-                <div className="flex-1 h-11 md:py-3" />
-              </div>
-            </div>
-            </div>
-      </FadeModalScaffold>
-      </ModalPortal>
+      <ScheduleManagementModal
+        open={scheduleManagement.showManagementModal}
+        onClose={scheduleManagement.closeManagementModal}
+        mgmtModalScrollRef={scheduleManagement.mgmtModalScrollRef}
+        mgmtHistoryScrollRef={scheduleManagement.mgmtHistoryScrollRef}
+        mgmtHistoryLoadMoreRef={scheduleManagement.mgmtHistoryLoadMoreRef}
+        managementForm={scheduleManagement.managementForm}
+        setManagementForm={scheduleManagement.setManagementForm}
+        editingHistoryId={scheduleManagement.editingHistoryId}
+        saveSuccess={scheduleManagement.saveSuccess}
+        loading={scheduleManagement.loading}
+        historyFilter={scheduleManagement.historyFilter}
+        setHistoryFilter={scheduleManagement.setHistoryFilter}
+        mgmtHistory={scheduleManagement.mgmtHistory}
+        mgmtHistoryLoading={scheduleManagement.mgmtHistoryLoading}
+        mgmtHistoryLoadingMore={scheduleManagement.mgmtHistoryLoadingMore}
+        mgmtHistoryHasMore={scheduleManagement.mgmtHistoryHasMore}
+        mgmtColumns={scheduleManagement.mgmtColumns}
+        mgmtTableWidth={scheduleManagement.mgmtTableWidth}
+        profiles={scheduleManagement.profiles}
+        shiftTypes={scheduleManagement.shiftTypes}
+        confirmDeleteId={scheduleManagement.confirmDeleteId}
+        onColumnResize={scheduleManagement.handleColumnResize}
+        onColumnResizeEnd={scheduleManagement.handleColumnResizeEnd}
+        onEditHistory={scheduleManagement.handleEditHistory}
+        onCancelEditHistory={scheduleManagement.cancelEditHistory}
+        onRequestDeleteHistory={scheduleManagement.requestDeleteHistory}
+        onSaveManagement={() => void scheduleManagement.handleSaveManagement()}
+        onFetchMoreHistory={() => void scheduleManagement.fetchMgmtHistory()}
+      />
 
       <ModalPortal>
       <FadeModalScaffold
@@ -2704,7 +1768,6 @@ export default function ScheduleClient({
                       {profiles.map(p => {
                         const days = regularHolidays[p.id] || [];
                         if (days.length === 0) return null;
-                        const dayLabels = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
                         const sortedDays = [...days].sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b));
 
                         return (
@@ -2717,7 +1780,7 @@ export default function ScheduleClient({
                             </span>
                             <span className="flex w-full flex-wrap gap-x-1.5 gap-y-0.5 text-[12px] font-normal leading-4 text-foreground/70">
                               {sortedDays.map(d => (
-                                <span key={d} className="whitespace-nowrap">{dayLabels[d]}</span>
+                                <span key={d} className="whitespace-nowrap">{SCHEDULE_DAY_LABELS[d]}</span>
                               ))}
                             </span>
                           </li>
@@ -2761,18 +1824,18 @@ export default function ScheduleClient({
       </ModalPortal>
 
       <TextConfirmDialog
-        open={confirmDeleteHistoryItem !== null}
+        open={scheduleManagement.confirmDeleteHistoryItem !== null}
         title="ลบประวัติการจัดการ"
         description={
-          confirmDeleteHistoryItem
-            ? `คุณต้องการลบประวัติการจัดการของ ${confirmDeleteHistoryItem.employee_name} วันที่ ${format(new Date(confirmDeleteHistoryItem.startDate), 'dd/MM/yyyy')} ใช่หรือไม่?\n(การกระทำนี้จะลบกะการทำงานในช่วงนี้ออกด้วย)`
+          scheduleManagement.confirmDeleteHistoryItem
+            ? `คุณต้องการลบประวัติการจัดการของ ${scheduleManagement.confirmDeleteHistoryItem.employee_name} วันที่ ${format(new Date(scheduleManagement.confirmDeleteHistoryItem.startDate), 'dd/MM/yyyy')} ใช่หรือไม่?\n(การกระทำนี้จะลบกะการทำงานในช่วงนี้ออกด้วย)`
             : undefined
         }
         confirmLabel="ลบประวัติ"
         destructive
-        busy={confirmDeleteId === confirmDeleteHistoryItem?.id}
-        onClose={() => setConfirmDeleteHistoryItem(null)}
-        onConfirm={() => void executeDeleteHistory()}
+        busy={scheduleManagement.confirmDeleteId === scheduleManagement.confirmDeleteHistoryItem?.id}
+        onClose={() => scheduleManagement.setConfirmDeleteHistoryItem(null)}
+        onConfirm={() => void scheduleManagement.executeDeleteHistory()}
         zIndex={APP_MODAL_ABOVE_FAB_Z_INDEX}
       />
       <TextConfirmDialog

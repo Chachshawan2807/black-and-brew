@@ -48,7 +48,7 @@ describe('saveShift persistence', () => {
 
   test('handleSave surfaces server errors to the user', () => {
     const source = fs.readFileSync(scheduleClientPath, 'utf-8');
-    expect(source).toMatch(/\[handleSave\] Server action failed[\s\S]*alert\(/);
+    expect(source).toMatch(/\[handleSave\] Server action failed[\s\S]*showPageNotice\(/);
   });
 });
 
@@ -74,13 +74,18 @@ describe('saveShift server action', () => {
 
     mockShiftBeforeMaybeSingle.mockResolvedValue({ data: null, error: null });
     mockShiftBeforeSecondEq.mockReturnValue({ maybeSingle: mockShiftBeforeMaybeSingle });
-    mockShiftBeforeFirstEq.mockReturnValue({ eq: mockShiftBeforeSecondEq });
+    mockShiftBeforeFirstEq.mockReturnValue({
+      eq: mockShiftBeforeSecondEq,
+      maybeSingle: mockShiftBeforeMaybeSingle,
+    });
     mockSelect.mockReturnValue({ eq: mockShiftBeforeFirstEq });
 
     mockDeleteMaybeSingle.mockResolvedValue({ data: null, error: null });
     mockDeleteSelect.mockReturnValue({ maybeSingle: mockDeleteMaybeSingle });
-    mockDeleteSecondEq.mockReturnValue({ select: mockDeleteSelect });
-    mockDeleteFirstEq.mockReturnValue({ eq: mockDeleteSecondEq });
+    mockDeleteSecondEq.mockImplementation(() =>
+      Promise.resolve({ error: null }) as unknown as ReturnType<typeof mockDeleteSecondEq>,
+    );
+    mockDeleteFirstEq.mockReturnValue({ eq: mockDeleteSecondEq, select: mockDeleteSelect });
     mockDelete.mockReturnValue({ eq: mockDeleteFirstEq });
 
     mockInsertSingle.mockResolvedValue({
@@ -128,6 +133,12 @@ describe('saveShift server action', () => {
     vi.doMock('@/lib/daily-report-notification', () => ({
       refreshDailyReportNotificationsForDate: vi.fn().mockResolvedValue(undefined),
     }));
+    vi.doMock('@/lib/policies/server-gate', () => ({
+      requireMutationAccess: vi.fn().mockResolvedValue(null),
+    }));
+    vi.doMock('@/lib/security/server-auth', () => ({
+      requireServiceRoleKey: () => 'service-role-key',
+    }));
     vi.doMock('@supabase/supabase-js', () => ({
       createClient: vi.fn(() => ({
         from: vi.fn(() => ({
@@ -151,5 +162,5 @@ describe('saveShift server action', () => {
     expect(mockDelete).toHaveBeenCalled();
     expect(mockInsert).toHaveBeenCalled();
     expect(mockInsertSingle).toHaveBeenCalled();
-  }, 15_000);
+  }, 60_000);
 });

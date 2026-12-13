@@ -80,16 +80,24 @@ const scheduleClientPath = path.resolve(
   __dirname,
   '../app/[locale]/schedule/ScheduleClient.tsx',
 );
+const scheduleEmployeeRowPath = path.resolve(
+  __dirname,
+  '../app/[locale]/schedule/_components/ScheduleSortableEmployeeRow.tsx',
+);
 
 describe('schedule grid a11y wiring', () => {
-  test('ScheduleClient wires shift and holiday cell helpers', () => {
-    const source = fs.readFileSync(scheduleClientPath, 'utf-8');
+  test('schedule grid wires shift and holiday cell helpers', () => {
+    const clientSource = fs.readFileSync(scheduleClientPath, 'utf-8');
+    const rowSource = fs.readFileSync(scheduleEmployeeRowPath, 'utf-8');
 
-    expect(source).toContain("from '@/lib/schedule-grid-cell-a11y'");
-    expect(source).toContain('getScheduleShiftCellAriaLabel');
-    expect(source).toContain('getScheduleHolidayCellAriaLabel');
-    expect(source).toContain('handleGridCellKeyboardActivate');
-    expect(source).toContain('role="button"');
-    expect(source).toContain('getScheduleHolidayInputName');
+    expect(clientSource).toContain("from '@/lib/schedule-grid-cell-a11y'");
+    expect(clientSource).toContain('getScheduleHolidayCellAriaLabel');
+    expect(clientSource).toContain('handleGridCellKeyboardActivate');
+    expect(clientSource).toContain('role="button"');
+    expect(clientSource).toContain('getScheduleHolidayInputName');
+
+    expect(rowSource).toContain("from '@/lib/schedule-grid-cell-a11y'");
+    expect(rowSource).toContain('getScheduleShiftCellAriaLabel');
+    expect(rowSource).toContain('handleGridCellKeyboardActivate');
   });
 });

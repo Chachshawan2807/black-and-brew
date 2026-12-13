@@ -159,7 +159,7 @@ export function RoundedSelect({
   }, [open]);
 
   const portalContainer = resolveOverlayPortalContainer(
-    triggerRef.current,
+    triggerRef.current, // eslint-disable-line react-hooks/refs -- portal host is the open trigger node
     modalHostRef,
   );
   const usePopoverTopLayer = shouldElevatePickerWithPopoverTopLayer(portalContainer);

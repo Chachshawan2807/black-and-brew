@@ -16,7 +16,7 @@ import { evaluateAuthz, subjectFromServerAuth } from '@/lib/policies/authz';
 import { requireReadAccess } from '@/lib/policies/server-gate';
 import { ensureServerSession } from '@/lib/security/server-auth';
 import { getSupabaseAdmin } from '@/lib/supabase-server';
-import { actionFail, actionFailWith, logSupabaseError, toUserFacingError } from '@/lib/user-facing-error';
+import { actionFail, actionFailWith, toUserFacingError } from '@/lib/user-facing-error';
 
 const saveLineSchema = z.object({
   itemId: z.string().uuid(),

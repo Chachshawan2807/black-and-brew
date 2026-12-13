@@ -77,8 +77,8 @@ describe('motion-presets consolidation', () => {
     expect(code).not.toMatch(/initial=\{\{\s*opacity:\s*0,\s*y:\s*5\s*\}\}/);
   });
 
-  test('ScheduleClient keeps DnD spring transitions outside presets', () => {
-    const code = readFile('app/[locale]/schedule/ScheduleClient.tsx');
+  test('schedule employee row keeps DnD spring transitions outside FAB presets', () => {
+    const code = readFile('app/[locale]/schedule/_components/ScheduleSortableEmployeeRow.tsx');
     expect(code).toContain('LAYOUT_DRAG_SPRING');
     expect(code).not.toContain('FAB_HOVER');
   });

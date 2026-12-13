@@ -21,7 +21,7 @@ describe('formatBeanOrderEnumValue', () => {
     expect(formatBeanOrderEnumValue('unpaid', true)).toBe('ยังไม่ชำระ');
     expect(formatBeanOrderEnumValue('paid', true)).toBe('ชำระแล้ว');
     expect(formatBeanOrderEnumValue('pending', true)).toBe('รอจัดส่ง');
-    expect(formatBeanOrderEnumValue('shipped', true)).toBe('ส่งแล้ว');
+    expect(formatBeanOrderEnumValue('shipped', true)).toBe('จัดส่งแล้ว');
   });
 });
 

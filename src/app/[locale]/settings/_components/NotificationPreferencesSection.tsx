@@ -136,7 +136,7 @@ export default function NotificationPreferencesSection({
 
   useEffect(() => {
     const loadedPrefs = loadNotificationPreferences();
-    setPrefs(loadedPrefs);
+    setPrefs(loadedPrefs); // eslint-disable-line react-hooks/set-state-in-effect -- sync notification prefs from localStorage on mount
     setPermission(getNotificationPermissionState());
     setPrefsHydrated(true);
   }, []);

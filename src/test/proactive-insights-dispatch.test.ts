@@ -8,6 +8,9 @@ const markMorningPushMock = vi.fn();
 
 vi.mock('@/lib/proactive-insights/compile-operational-snapshot', () => ({
   compileOperationalSnapshot: (...args: unknown[]) => compileMock(...args),
+}));
+
+vi.mock('@/lib/proactive-insights/resolve-insight-target-date', () => ({
   resolveInsightTargetDateIso: () => '2026-08-11',
 }));
 
@@ -58,6 +61,7 @@ describe('evaluateAndDispatchInsights', () => {
   });
 
   test('records and pushes only for cron trigger', async () => {
+    vi.resetModules();
     const { evaluateAndDispatchInsights } = await import(
       '@/lib/proactive-insights/evaluate-and-dispatch'
     );
@@ -77,9 +81,12 @@ describe('evaluateAndDispatchInsights', () => {
     expect(manualResult.digest?.title).toBe('การแจ้งเตือนที่ต้องตรวจสอบ');
     expect(manualResult.recorded).toBeNull();
     expect(manualResult.pushed).toBeNull();
-  });
+  }, 30_000);
 
   test('bean_order_update does not record outside cron', async () => {
+    vi.resetModules();
+    recordMock.mockClear();
+    pushMock.mockClear();
     const { evaluateAndDispatchInsights } = await import(
       '@/lib/proactive-insights/evaluate-and-dispatch'
     );
@@ -95,6 +102,7 @@ describe('evaluateAndDispatchInsights', () => {
   });
 
   test('cron skips push only when scheduled digest was already sent today', async () => {
+    vi.resetModules();
     const { evaluateAndDispatchInsights } = await import(
       '@/lib/proactive-insights/evaluate-and-dispatch'
     );

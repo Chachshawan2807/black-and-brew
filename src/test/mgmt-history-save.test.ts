@@ -7,9 +7,9 @@ import {
 } from '@/lib/schedule/mgmt-history';
 
 const shiftActionsPath = path.resolve(__dirname, '../app/actions/shift-actions.ts');
-const scheduleClientPath = path.resolve(
+const scheduleMgmtHookPath = path.resolve(
   __dirname,
-  '../app/[locale]/schedule/ScheduleClient.tsx',
+  '../hooks/use-schedule-management-modal.ts',
 );
 
 describe('saveManagementHistoryRange server action contract', () => {
@@ -48,10 +48,10 @@ describe('saveManagementHistoryRange server action contract', () => {
 
 describe('handleSaveManagement client flow', () => {
   test('uses saveManagementHistoryRange instead of client-side supabase writes', () => {
-    const source = fs.readFileSync(scheduleClientPath, 'utf-8');
+    const source = fs.readFileSync(scheduleMgmtHookPath, 'utf-8');
     const body = source.slice(
-      source.indexOf('const handleSaveManagement = async () =>'),
-      source.indexOf('const sensors = useSafeDndSensors()'),
+      source.indexOf('const handleSaveManagement = useCallback(async () =>'),
+      source.indexOf('return {'),
     );
 
     expect(body).toContain('saveManagementHistoryRange');

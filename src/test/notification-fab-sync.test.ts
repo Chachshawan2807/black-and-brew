@@ -109,6 +109,7 @@ describe('notification fab cross-platform sync', () => {
     expect(hookSource).toContain('deferOsToPush');
     expect(hookSource).toContain('skipInsightOsNotification');
     expect(hookSource).toContain('skipDailyReportOsNotification');
+    expect(hookSource).toContain('skipBeanOrderOsNotification');
     expect(hookSource).toContain('hasServerPushRegistration()');
     expect(hookSource).toContain('serverPushReady');
   });
@@ -119,6 +120,14 @@ describe('notification fab cross-platform sync', () => {
     // push registration exists, or the device gets two banners for the same alert.
     expect(serviceWorkerSource).toMatch(/shouldAlwaysShowOsBanner[\s\S]*security_alert/);
     expect(hookSource).toMatch(/allSecurity\s*\n?\s*\?\s*serverPushReady/);
+  });
+
+  test('hook skips bean-order realtime OS banners when Web Push is registered (avoids duplicate with SW forward)', () => {
+    // Bean delivered/shipped/etc. fan out server Web Push + data_change_logs realtime.
+    // Foreground mobile must not show realtime OS banners when push is registered, or the
+    // same event surfaces twice (realtime + INVENTORY_PUSH_RECEIVED).
+    expect(hookSource).toContain('skipBeanOrderOsNotification');
+    expect(hookSource).toMatch(/allBeanOrder\s*\n?\s*\?\s*skipBeanOrderOsNotification && serverPushReady/);
   });
 
   test('hook uses a unique realtime channel topic per subscribe attempt', () => {
@@ -174,13 +183,15 @@ describe('notification fab cross-platform sync', () => {
   });
 
   test('hook syncs bean order delivered logs via realtime and server catch-up', () => {
+    const beanNotifyHub = readFileSync(
+      resolve(__dirname, '../lib/bean-orders/notification-log-handlers.ts'),
+      'utf8',
+    );
     expect(hookSource).toContain("attachChangeLogListener(nextChannel, 'bean_orders')");
-    expect(hookSource).toContain('isEligibleBeanOrderCreatedNotification');
-    expect(hookSource).toContain('formatBeanOrderCreatedNotification');
-    expect(hookSource).toContain('isEligibleBeanOrderDeliveredNotification');
-    expect(hookSource).toContain('formatBeanOrderDeliveredNotification');
-    expect(hookSource).toContain('isEligibleBeanOrderShippedNotification');
-    expect(hookSource).toContain('formatBeanOrderShippedNotification');
+    expect(hookSource).toContain('isEligibleBeanOrderNotification');
+    expect(hookSource).toContain('formatBeanOrderNotificationRow');
+    expect(beanNotifyHub).toContain('formatBeanOrderCreatedNotification');
+    expect(beanNotifyHub).toContain('formatBeanOrderDeliveredNotification');
     expect(hookSource).toContain('fetchNotificationCatchUpLogs');
   });
 
@@ -200,35 +211,34 @@ describe('notification fab cross-platform sync', () => {
       resolve(__dirname, '../components/PwaRegister.tsx'),
       'utf8',
     );
+    const pwaHubSource = readFileSync(resolve(__dirname, '../lib/pwa-offline-hub.ts'), 'utf8');
     const pushClientSource = readFileSync(
       resolve(__dirname, '../lib/push-subscription-client.ts'),
       'utf8',
     );
 
-    expect(pwaRegisterSource).toContain('schedulePushSubscriptionMaintenance');
-    expect(pwaRegisterSource).toContain('pageshow');
-    expect(pwaRegisterSource).toContain('bb-pin-authenticated');
+    expect(pwaRegisterSource).toContain('installPwaClientShell');
+    expect(pwaHubSource).toContain('schedulePushSubscriptionMaintenance');
+    expect(pwaHubSource).toContain('pageshow');
+    expect(pwaHubSource).toContain('bb-pin-authenticated');
     expect(pushClientSource).toContain('schedulePushSubscriptionMaintenance');
     expect(pushClientSource).toContain('MAINTENANCE_RETRY_MS');
   });
 
   test('PwaRegister does not re-enter ensureFull on prefs-changed (prevents stack overflow)', () => {
-    const pwaRegisterSource = readFileSync(
-      resolve(__dirname, '../components/PwaRegister.tsx'),
-      'utf8',
-    );
+    const pwaHubSource = readFileSync(resolve(__dirname, '../lib/pwa-offline-hub.ts'), 'utf8');
 
     // prefs-changed must not share the same handler that calls ensureFull…
-    expect(pwaRegisterSource).toMatch(
+    expect(pwaHubSource).toMatch(
       /addEventListener\('bb-notification-prefs-changed',\s*onPrefsChanged\)/,
     );
-    expect(pwaRegisterSource).toMatch(
+    expect(pwaHubSource).toMatch(
       /onPrefsChanged = \(\) => \{[\s\S]*?schedulePushSubscriptionMaintenance\(locale,\s*\{ immediate: true \}\);[\s\S]*?\};/,
     );
-    expect(pwaRegisterSource).not.toMatch(
+    expect(pwaHubSource).not.toMatch(
       /addEventListener\('bb-notification-prefs-changed',\s*onResume\)/,
     );
-    expect(pwaRegisterSource).toMatch(
+    expect(pwaHubSource).toMatch(
       /onResume = \(\) => \{[\s\S]*?ensureFullNotificationPreferencesOnAuth\(\);/,
     );
   });

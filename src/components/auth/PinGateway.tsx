@@ -292,7 +292,7 @@ export default function PinGateway({
         setPasskeyBusy(false);
       }
     },
-    [completeAuthentication, lockoutTimeLeft, recordBiometricFailure]
+    [completeAuthentication, locale, lockoutTimeLeft, recordBiometricFailure]
   );
 
   useEffect(() => {

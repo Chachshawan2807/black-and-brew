@@ -88,8 +88,8 @@ describe('Mobile sidebar layout Modern Web Guidance alignment', () => {
     expect(themeToggle).toContain('aria-checked={isDark}');
     expect(themeToggle).toContain("setTheme(activeTheme === 'dark' ? 'light' : 'dark')");
     expect(themeToggle).not.toContain('THEME_OPTIONS.map');
-    expect(themeToggle).toMatch(/isOpen === false \? "h-11 w-14 mx-auto"/);
-    expect(themeToggle).toMatch(/"mx-auto h-11 w-14 justify-center/);
+    expect(themeToggle).toMatch(/isOpen === false[\s\S]*mx-auto size-10/);
+    expect(themeToggle).toMatch(/justify-center gap-0/);
   });
 
   test('collapsed sidebar links and footer actions keep accessible names', () => {

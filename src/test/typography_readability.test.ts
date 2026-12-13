@@ -21,7 +21,9 @@ describe('Thai interface typography readability', () => {
   });
 
   test('inventory card labels are readable and wrap on narrow screens', () => {
-    const source = read('app/[locale]/inventory/InventoryClient.tsx');
+    const client = read('app/[locale]/inventory/InventoryClient.tsx');
+    const gridRows = read('app/[locale]/inventory/_components/InventoryGridRows.tsx');
+    const source = `${client}\n${gridRows}`;
     expect(source).not.toContain('text-[9px] text-foreground/45');
     expect(source.match(/text-xs text-muted-foreground[^\n]*text-center[^\n]*whitespace-normal/g)?.length)
       .toBeGreaterThanOrEqual(12);
@@ -31,7 +33,7 @@ describe('Thai interface typography readability', () => {
   test('home shift names, time ranges, and status cues do not use tiny or clipped text', () => {
     const source = read('app/[locale]/home/_components/HomeShiftStatusSection.tsx');
     expect(source).toContain('text-xs font-normal tabular-nums text-black/80');
-    expect(source).toContain('whitespace-normal break-words text-xs font-normal leading-snug text-black');
+    expect(source).toContain('whitespace-normal break-words text-xs font-normal leading-none text-black');
     expect(source).toContain('text-xs font-normal leading-5 text-black/75');
     expect(source).not.toContain("'shrink-0 px-1.5 text-[9px]'");
   });
@@ -43,7 +45,7 @@ describe('Thai interface typography readability', () => {
 
     expect(primitives).toContain("'text-xs font-normal text-muted-foreground px-0.5 block'");
     expect(modal).toContain('text-xs leading-4 text-muted-foreground');
-    expect(schedule).toContain('className="text-xs font-normal text-muted-foreground"');
+    expect(schedule).toContain('SCHEDULE_FORM_LABEL');
     expect(schedule).not.toContain('text-[10px] font-normal uppercase tracking-[0.12em] text-muted-foreground');
   });
 });

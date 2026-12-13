@@ -180,10 +180,12 @@ describe('PWA native shell', () => {
 
   test('PwaRegister syncs badge on Web Push click without SPA navigation', () => {
     const pwa = readFileSync(resolve(ROOT, 'src/components/PwaRegister.tsx'), 'utf-8');
-    expect(pwa).toContain("data?.type !== 'NOTIFICATION_CLICK'");
-    expect(pwa).toContain('syncBadgeFromStorage');
-    expect(pwa).not.toContain('navigateWithoutViewTransition');
-    expect(pwa).not.toContain('router.push');
+    const hub = readFileSync(resolve(ROOT, 'src/lib/pwa-offline-hub.ts'), 'utf-8');
+    expect(pwa).toContain('installPwaClientShell');
+    expect(hub).toContain("data?.type !== 'NOTIFICATION_CLICK'");
+    expect(hub).toContain('syncBadgeFromStorage');
+    expect(hub).not.toContain('navigateWithoutViewTransition');
+    expect(hub).not.toContain('router.push');
   });
 
   test('AppShell recovers empty iOS PWA main after shortcut launch', () => {
@@ -192,7 +194,12 @@ describe('PWA native shell', () => {
     expect(appShell).toContain('PwaEmptyMainRecovery');
     expect(recovery).toContain('isAppMainVisuallyEmpty');
     expect(recovery).toContain('safeRouterRefresh');
-    expect(recovery).toContain('pageshow');
+    const recoveryLib = readFileSync(
+      resolve(ROOT, 'src/lib/pwa-empty-main-recovery.ts'),
+      'utf-8',
+    );
+    expect(recoveryLib).toContain('pageshow');
+    expect(recovery).toContain('subscribePwaForegroundResume');
   });
 
   test('PwaShellSync updates theme-color when resolved theme changes', () => {

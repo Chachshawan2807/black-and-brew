@@ -92,7 +92,8 @@ export function shouldInterceptMobileBackHistory(
 }
 
 /** Overlay remount or orphan unmount must never auto history.back(). */
-export function shouldPopHistoryOnOrphanUnmount(_layerStillActive: boolean): boolean {
+export function shouldPopHistoryOnOrphanUnmount(layerStillActive: boolean): boolean {
+  void layerStillActive;
   return false;
 }
 

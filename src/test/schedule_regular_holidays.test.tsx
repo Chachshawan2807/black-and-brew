@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AuthProvider } from '@/components/providers/AuthProvider';
 import { AppTooltipProvider } from '@/components/providers/AppTooltipProvider';
-import { INSIGHT_THRESHOLDS } from '@/lib/proactive-insights/thresholds';
 import type { RegularHolidayMap } from '@/lib/regular-holidays';
 import type { Profile, Shift } from '@/types';
 
@@ -118,20 +117,51 @@ vi.mock('@dnd-kit/utilities', () => ({
   },
 }));
 
+const supabaseQueryResult = { data: [] as unknown[], error: null as null };
+
+function createSupabaseQueryBuilder() {
+  const builder = {
+    select: vi.fn().mockReturnThis(),
+    update: vi.fn().mockReturnThis(),
+    insert: vi.fn().mockReturnThis(),
+    delete: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    in: vi.fn().mockReturnThis(),
+    gte: vi.fn().mockReturnThis(),
+    lte: vi.fn().mockReturnThis(),
+    not: vi.fn().mockReturnThis(),
+    single: vi.fn().mockResolvedValue({ data: null, error: null }),
+    then: (
+      onFulfilled?: (value: typeof supabaseQueryResult) => unknown,
+      onRejected?: (reason: unknown) => unknown,
+    ) => Promise.resolve(supabaseQueryResult).then(onFulfilled, onRejected),
+  };
+  return builder;
+}
+
 vi.mock('@/lib/supabase', () => ({
   supabase: {
-    from: vi.fn(() => ({
-      select: vi.fn().mockReturnThis(),
-      update: vi.fn().mockReturnThis(),
-      insert: vi.fn().mockReturnThis(),
-      delete: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      in: vi.fn().mockReturnThis(),
-      gte: vi.fn().mockReturnThis(),
-      lte: vi.fn().mockReturnThis(),
-      single: vi.fn().mockResolvedValue({ data: null, error: null }),
+    auth: {
+      getSession: vi.fn().mockResolvedValue({
+        data: { session: { user: { id: 'test-user' } } },
+        error: null,
+      }),
+    },
+    from: vi.fn(() => createSupabaseQueryBuilder()),
+    channel: vi.fn(() => ({
+      on: vi.fn().mockReturnThis(),
+      subscribe: vi.fn((callback?: (status: string) => void) => {
+        callback?.('SUBSCRIBED');
+        return { unsubscribe: vi.fn() };
+      }),
     })),
+    getChannels: vi.fn().mockReturnValue([]),
+    removeChannel: vi.fn(),
   },
+}));
+
+vi.mock('@/lib/supabase-session', () => ({
+  ensureSupabaseSession: vi.fn().mockResolvedValue(true),
 }));
 
 vi.mock('@/app/actions/shift-actions', () => ({
@@ -142,6 +172,13 @@ vi.mock('@/app/actions/shift-actions', () => ({
   saveShift: vi.fn(),
   saveManagementHistoryRange: vi.fn(),
   deleteManagementHistoryRange: vi.fn(),
+  fetchManagementHistoryPage: vi.fn().mockResolvedValue({
+    success: true,
+    batch: [],
+    hasMore: false,
+    cursor: null,
+    rawBatchSize: 0,
+  }),
 }));
 
 const saveRegularHolidaysMock = vi.fn();
@@ -161,6 +198,18 @@ interface ScheduleProps {
   initialRegularHolidays: RegularHolidayMap;
   initialDateStr?: string;
   locale?: string;
+}
+
+function expectDayLabels(scope: HTMLElement, labels: string[]) {
+  for (const label of labels) {
+    expect(within(scope).getByText(label)).toBeInTheDocument();
+  }
+}
+
+function expectDayLabelsAbsent(scope: HTMLElement, labels: string[]) {
+  for (const label of labels) {
+    expect(within(scope).queryByText(label)).not.toBeInTheDocument();
+  }
 }
 
 function renderSchedule(props: ScheduleProps) {
@@ -205,7 +254,8 @@ describe('ScheduleClient regular holiday persistence', () => {
     fireEvent.click(screen.getByRole('button', { name: 'วันหยุดประจำ' }));
 
     expect(screen.getByRole('heading', { name: 'จัดการวันหยุดประจำ' })).toBeInTheDocument();
-    expect(screen.getByText('จ., พ.')).toBeInTheDocument();
+    const modal = screen.getByRole('dialog', { name: 'จัดการวันหยุดประจำ' });
+    expectDayLabels(modal, ['จ.', 'พ.']);
   });
 
   test('shows all-employee holiday overview without selecting an employee', async () => {
@@ -224,9 +274,8 @@ describe('ScheduleClient regular holiday persistence', () => {
 
     expect(within(summary).getByText('นิด')).toBeInTheDocument();
     expect(within(summary).getByText('แป้ง')).toBeInTheDocument();
-    expect(within(summary).getByText('จ., พ.')).toBeInTheDocument();
-    expect(within(summary).getByText('ศ.')).toBeInTheDocument();
-    expect(within(modal).getByDisplayValue('เลือกพนักงาน...')).toBeInTheDocument();
+    expectDayLabels(summary, ['จ.', 'พ.', 'ศ.']);
+    expect(within(modal).getByRole('button', { name: 'เลือกพนักงาน...' })).toBeInTheDocument();
   });
 
   test('renders holiday summary as a 3-column card grid on all viewports', async () => {
@@ -274,7 +323,7 @@ describe('ScheduleClient regular holiday persistence', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'วันหยุดประจำ' }));
-    await selectHolidayEmployee('นิด');
+    await selectHolidayEmployee('p1');
 
     const modal = screen.getByRole('dialog', { name: 'จัดการวันหยุดประจำ' });
     const layout = within(modal).getByTestId('regular-holiday-modal-layout');
@@ -306,13 +355,15 @@ describe('ScheduleClient regular holiday persistence', () => {
     const modal = screen.getByRole('dialog', { name: 'จัดการวันหยุดประจำ' });
     const body = within(modal).getByTestId('regular-holiday-modal-scroll');
     const summaryScroll = within(modal).getByTestId('regular-holiday-summary-scroll');
+    const panel = body.parentElement;
+    expect(panel).toBeTruthy();
 
-    expect(modal.className).toMatch(/overflow-hidden/);
-    expect(modal.className).toMatch(/flex-col/);
-    expect(modal.className).toMatch(/max-md:h-\[90dvh\]/);
+    expect(panel!.className).toMatch(/overflow-hidden/);
+    expect(panel!.className).toMatch(/flex-col/);
+    expect(panel!.className).toMatch(/max-md:h-\[90dvh\]/);
     expect(body.className).toMatch(/flex-1/);
     expect(body.className).toMatch(/min-h-0/);
-    expect(body.className).toMatch(/max-md:overflow-y-auto/);
+    expect(body.className).toMatch(/overflow-y-auto/);
     expect(summaryScroll.className).toMatch(/overflow-y-auto/);
     expect(summaryScroll.className).toMatch(/pb-3/);
     expect(within(summaryScroll).getByTestId('regular-holiday-summary-grid')).toBeInTheDocument();
@@ -339,10 +390,10 @@ describe('ScheduleClient regular holiday persistence', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'วันหยุดประจำ' }));
-    await selectHolidayEmployee('นิด');
+    await selectHolidayEmployee('p1');
 
     const modal = screen.getByRole('dialog', { name: 'จัดการวันหยุดประจำ' });
-    const layout = within(modal).getByTestId('regular-holiday-modal-layout');
+    within(modal).getByTestId('regular-holiday-modal-layout');
     const summaryScroll = within(modal).getByTestId('regular-holiday-summary-scroll');
 
     expect(summaryScroll.className).toMatch(/overflow-y-auto/);
@@ -363,13 +414,26 @@ describe('ScheduleClient regular holiday persistence', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'วันหยุดประจำ' }));
-    expect(await screen.findByText('จ., พ.')).toBeInTheDocument();
+    const modal = await screen.findByRole('dialog', { name: 'จัดการวันหยุดประจำ' });
+    expectDayLabels(modal, ['จ.', 'พ.']);
   });
 
-  async function selectHolidayEmployee(name: string) {
+  async function selectHolidayEmployee(profileId: string) {
     const modal = screen.getByRole('dialog', { name: 'จัดการวันหยุดประจำ' });
+    const profileSelect = modal.querySelector('select.sr-only');
+    expect(profileSelect).toBeTruthy();
+    const option = profileSelect!.querySelector(`option[value="${profileId}"]`);
+    expect(option).toBeTruthy();
+    const employeeLabel = option!.textContent?.trim() ?? '';
+
     fireEvent.click(within(modal).getByRole('button', { name: 'เลือกพนักงาน...' }));
-    fireEvent.click(await screen.findByRole('option', { name }));
+    const listbox = await screen.findByRole('listbox');
+    const optionButton = within(listbox).getByRole('option', { name: employeeLabel });
+    fireEvent.pointerDown(optionButton, { pointerType: 'mouse', button: 0, pointerId: 1 });
+
+    await waitFor(() => {
+      expect(within(modal).getByTestId('regular-holiday-day-picker')).toBeInTheDocument();
+    });
   }
 
   function clickSaveHoliday() {
@@ -387,12 +451,17 @@ describe('ScheduleClient regular holiday persistence', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'วันหยุดประจำ' }));
-    await selectHolidayEmployee('นิด');
-    fireEvent.click(screen.getByRole('button', { name: 'ศ.' }));
+    await selectHolidayEmployee('p1');
+    const modal = screen.getByRole('dialog', { name: 'จัดการวันหยุดประจำ' });
+    fireEvent.click(within(modal).getByRole('button', { name: 'ศ.' }));
     clickSaveHoliday();
 
     expect(saveRegularHolidaysMock).toHaveBeenCalledWith('p1', [1, 3, 5]);
-    expect(await screen.findByText('จ., พ., ศ.')).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'จัดการวันหยุดประจำ' })).toBeInTheDocument();
+    const summaryGrid = within(modal).getByTestId('regular-holiday-summary-grid');
+    const savedCard = within(summaryGrid).getByText('นิด').closest('li');
+    expect(savedCard).toBeTruthy();
+    expectDayLabels(savedCard as HTMLElement, ['จ.', 'พ.', 'ศ.']);
     expect(localStorage.getItem('blackandbrew-regular-holidays')).toContain('"p1":[1,3,5]');
   });
 
@@ -405,12 +474,17 @@ describe('ScheduleClient regular holiday persistence', () => {
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'วันหยุดประจำ' }));
-    await selectHolidayEmployee('นิด');
-    fireEvent.click(screen.getByRole('button', { name: 'ศ.' }));
+    await selectHolidayEmployee('p1');
+    const modal = screen.getByRole('dialog', { name: 'จัดการวันหยุดประจำ' });
+    fireEvent.click(within(modal).getByRole('button', { name: 'ศ.' }));
     clickSaveHoliday();
 
     expect(saveRegularHolidaysMock).toHaveBeenCalledWith('p1', [1, 3, 5]);
-    expect(await screen.findByText('จ., พ.')).toBeInTheDocument();
-    expect(screen.queryByText('จ., พ., ศ.')).not.toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'จัดการวันหยุดประจำ' })).toBeInTheDocument();
+    const summaryGridAfterFail = within(modal).getByTestId('regular-holiday-summary-grid');
+    const unchangedCard = within(summaryGridAfterFail).getByText('นิด').closest('li');
+    expect(unchangedCard).toBeTruthy();
+    expectDayLabels(unchangedCard as HTMLElement, ['จ.', 'พ.']);
+    expectDayLabelsAbsent(unchangedCard as HTMLElement, ['ศ.']);
   });
 });

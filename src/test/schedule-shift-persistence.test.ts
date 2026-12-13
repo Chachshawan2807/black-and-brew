@@ -53,7 +53,8 @@ describe('schedule shift persistence across navigation', () => {
   });
 
   test('public holiday staffing warnings use the shared configured threshold', () => {
-    expect(scheduleClientCode).toContain('fohCount <= INSIGHT_THRESHOLDS.publicHolidayHeadcountLimit');
+    expect(scheduleClientCode).toContain('INSIGHT_THRESHOLDS.publicHolidayHeadcountLimit');
+    expect(scheduleClientCode).toContain('fohCount <= headcountLimit');
     expect(scheduleClientCode).not.toContain('fohCount < 5');
   });
 

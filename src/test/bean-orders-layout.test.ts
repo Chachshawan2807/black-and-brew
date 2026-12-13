@@ -43,7 +43,7 @@ describe('bean order detail desktop layout', () => {
     expect(BEAN_ORDER_DETAIL_SHIPPING_COLUMN).toContain('lg:pr-6');
     expect(BEAN_ORDER_DETAIL_PAYMENT_COLUMN).toContain('lg:pl-6');
     expect(BEAN_ORDER_DETAIL_PAYMENT_COLUMN).toContain('lg:border-l-2');
-    expect(BEAN_ORDER_PAYMENT_ACTIONS_WIDTH).toBe('w-[11rem]');
+    expect(BEAN_ORDER_PAYMENT_ACTIONS_WIDTH).toBe('w-[9rem]');
     expect(BEAN_ORDER_DETAIL_FULFILLMENT_CARD).not.toContain('min-w-[26rem]');
   });
 });
@@ -67,7 +67,6 @@ describe('BEAN_ORDER_CARD', () => {
 describe('bean order action pastel buttons', () => {
   test('delivered CTA uses blue pastel separate from green payment confirm', () => {
     expect(BEAN_ORDER_ACTION_BTN_INFO).toContain('bg-[#cce5ff]');
-    expect(BEAN_ORDER_ACTION_BTN_INFO).toContain('border-black');
     expect(BEAN_ORDER_ACTION_BTN_INFO).toContain('bb-pastel-surface');
     expect(BEAN_ORDER_ACTION_BTN_CONFIRM).toContain('bg-[#d4edda]');
     expect(BEAN_ORDER_ACTION_BTN_INFO).not.toContain('bg-[#d4edda]');

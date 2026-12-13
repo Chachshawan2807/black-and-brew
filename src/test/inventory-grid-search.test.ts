@@ -3,9 +3,9 @@ import { resolve } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { filterInventoryGridItems, getInventoryItemDisplayOrder } from '@/lib/inventory-grid-search';
 
-const inventoryClientPath = resolve(
+const inventoryGridRowsPath = resolve(
   __dirname,
-  '../app/[locale]/inventory/InventoryClient.tsx',
+  '../app/[locale]/inventory/_components/InventoryGridRows.tsx',
 );
 const globalsCssPath = resolve(__dirname, '../app/[locale]/globals.css');
 
@@ -43,7 +43,7 @@ describe('inventory-grid-search', () => {
   });
 
   test('filtered rows keep real sort_order for display numbering', () => {
-    const source = readFileSync(inventoryClientPath, 'utf-8');
+    const source = readFileSync(inventoryGridRowsPath, 'utf-8');
     expect(source).toContain('getInventoryItemDisplayOrder');
     expect(source).not.toMatch(/displayIndex=\{index \+ 1\}/);
   });

@@ -7,7 +7,7 @@ import { fetchAndPersistHolidays } from '@/lib/holiday-sync';
 import { recordDataChange } from '@/app/actions/data-change-log-actions';
 import { gateMutation } from '@/lib/policies/server-gate';
 import { getSupabaseAdmin } from '@/lib/supabase-server';
-import { actionFail, actionFailWith, logSupabaseError, toUserFacingError } from '@/lib/user-facing-error';
+import { actionFail } from '@/lib/user-facing-error';
 
 const supabaseAdmin = getSupabaseAdmin();
 

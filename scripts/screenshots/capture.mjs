@@ -179,13 +179,6 @@ async function ensurePinGateway(page) {
   await page.locator('#app-main').waitFor({ state: 'visible', timeout: 180000 });
 }
 
-async function bodyHasShellContent(page) {
-  return page.evaluate(() => {
-    const text = document.body?.innerText?.trim() ?? '';
-    return Boolean(document.querySelector('#app-main')) && text.length > 12;
-  });
-}
-
 async function ensureAppShellReady(page) {
   const appMain = page.locator('#app-main').first();
   if (await appMain.isVisible().catch(() => false)) return true;

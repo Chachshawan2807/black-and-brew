@@ -54,7 +54,7 @@ describe('schedule export theme (dark mode PNG)', () => {
     expect(css).toMatch(
       /\.bb-schedule-export-surface \.bb-schedule-drag-handle[\s\S]*background-color:\s*transparent\s*!important/,
     );
-    const schedule = readFile('app/[locale]/schedule/ScheduleClient.tsx');
+    const schedule = readFile('app/[locale]/schedule/_components/ScheduleSortableEmployeeRow.tsx');
     const dragHandleLine = schedule
       .split('\n')
       .find((line) => line.includes('bb-schedule-drag-handle') && line.includes('className'));

@@ -37,7 +37,8 @@ export function useMobileBackLayer(
   const onDismissRef = useRef(onDismiss);
   const closingForNavigationRef = options?.closingForNavigationRef;
   const activeRef = useRef(active);
-  activeRef.current = active;
+  // Cleanup reads this before effects run, so the latest active flag must land during render.
+  activeRef.current = active; // eslint-disable-line react-hooks/refs -- history cleanup needs the latest active before effects
 
   useEffect(() => {
     onDismissRef.current = onDismiss;

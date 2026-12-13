@@ -57,7 +57,6 @@ interface PopoverCoords {
 }
 
 const POPOVER_WIDTH = 288;
-const POPOVER_HEIGHT = 400;
 const SCREEN_PADDING = 12;
 const MOBILE_BREAKPOINT = 768;
 
@@ -129,7 +128,6 @@ export function ClickableDateRangePicker({
 
     const rect = triggerRef.current.getBoundingClientRect();
     const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
 
     if (viewportWidth < MOBILE_BREAKPOINT) {
       setCoords(null);
@@ -267,7 +265,7 @@ export function ClickableDateRangePicker({
   const overlayPortalTarget =
     typeof document === 'undefined'
       ? null
-      : resolveOverlayPortalContainer(triggerRef.current, modalHostRef);
+      : resolveOverlayPortalContainer(triggerRef.current, modalHostRef); // eslint-disable-line react-hooks/refs -- portal host is the open trigger node
 
   const usePopoverTopLayer =
     overlayPortalTarget !== null

@@ -10,6 +10,9 @@ const fetchSummaryMock = vi.fn();
 
 vi.mock('@/lib/proactive-insights/compile-operational-snapshot', () => ({
   compileOperationalSnapshot: (...args: unknown[]) => compileMock(...args),
+}));
+
+vi.mock('@/lib/proactive-insights/resolve-insight-target-date', () => ({
   resolveInsightTargetDateIso: () => '2026-08-11',
 }));
 
@@ -63,6 +66,7 @@ describe('proactive insight realtime refresh', () => {
   });
 
   test('shift_update does not record digest outside cron', async () => {
+    vi.resetModules();
     evaluateRulesMock.mockReturnValue([
       {
         ruleId: 'understaffed_low_stock',
@@ -92,6 +96,7 @@ describe('proactive insight realtime refresh', () => {
   });
 
   test('bean_order_update clears digest when issues resolved but does not record', async () => {
+    vi.resetModules();
     evaluateRulesMock.mockReturnValue([]);
     buildDigestMock.mockReturnValue(null);
 
@@ -110,6 +115,7 @@ describe('proactive insight realtime refresh', () => {
   });
 
   test('bean_order_update does not record digest outside cron', async () => {
+    vi.resetModules();
     evaluateRulesMock.mockReturnValue([
       {
         ruleId: 'bean_orders_inventory_gap',
@@ -137,6 +143,7 @@ describe('proactive insight realtime refresh', () => {
   });
 
   test('bean_order_update skips when digest summary is unchanged', async () => {
+    vi.resetModules();
     evaluateRulesMock.mockReturnValue([]);
     buildDigestMock.mockReturnValue(beanDigest);
     fetchSummaryMock.mockResolvedValue(beanDigest.summary);

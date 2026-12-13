@@ -309,10 +309,12 @@ describe('PWA cross-platform asset consistency', () => {
   });
 
   test('PWA registration refreshes background push for daily reports too', () => {
-    const source = fs.readFileSync(path.join(ROOT, 'src/components/PwaRegister.tsx'), 'utf8');
-    expect(source).toContain('wantsPushRegistration(prefs)');
-    expect(source).toContain('schedulePushSubscriptionMaintenance');
-    expect(source).toContain('pageshow');
-    expect(source).not.toContain('prefs.enabled && prefs.systemNotifications');
+    const hub = fs.readFileSync(path.join(ROOT, 'src/lib/pwa-offline-hub.ts'), 'utf8');
+    const notifications = fs.readFileSync(path.join(ROOT, 'src/hooks/use-inventory-notifications.ts'), 'utf8');
+    expect(hub).toContain('wantsPushRegistration');
+    expect(hub).toContain('schedulePushSubscriptionMaintenance');
+    expect(hub).toContain('pageshow');
+    expect(notifications).toContain('wantsPushRegistration(prefs)');
+    expect(hub).not.toContain('prefs.enabled && prefs.systemNotifications');
   });
 });

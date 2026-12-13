@@ -274,7 +274,7 @@ export function useInventoryQuickAction<T extends BulkStockItem>({
     setBulkQueue(newQueue);
     setQuickSearch('');
     setIsSearchFocused(true);
-  }, [items, quickSearch, bulkQueue, quickType]);
+  }, [items, notifyUser, quickSearch, bulkQueue, quickType]);
 
   const refreshHistoryIfOpen = useCallback(() => {
     if (!showHistoryModal || !onHistoryRefresh) return;
@@ -425,6 +425,7 @@ export function useInventoryQuickAction<T extends BulkStockItem>({
     onSaveError,
     refreshHistoryIfOpen,
     resetQuickEntryFields,
+    notifyUser,
     setItems,
   ]);
 
@@ -481,6 +482,7 @@ export function useInventoryQuickAction<T extends BulkStockItem>({
       onSaveError,
       refreshHistoryIfOpen,
       resetQuickEntryFields,
+      notifyUser,
       setItems,
     ],
   );
@@ -511,6 +513,7 @@ export function useInventoryQuickAction<T extends BulkStockItem>({
     backfillMode,
     hasYesterdayInOutGap,
     bulkQuickType,
+    notifyUser,
     openTransactionDatePrompt,
   ]);
 
@@ -552,6 +555,7 @@ export function useInventoryQuickAction<T extends BulkStockItem>({
     yesterdayDate,
     executeBulkSubmit,
     executeSingleSubmit,
+    notifyUser,
   ]);
 
   const cancelTransactionDate = useCallback(() => {
@@ -698,6 +702,7 @@ export function useInventoryQuickAction<T extends BulkStockItem>({
       onSaveError,
       refreshHistoryIfOpen,
       resetQuickEntryFields,
+      notifyUser,
       setItems,
     ],
   );

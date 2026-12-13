@@ -83,7 +83,7 @@ async function HomeShiftsSlot({
       key={dateIso}
       dateIso={dateIso}
       initialPanel={memberPanelResult.success ? memberPanelResult.panel : undefined}
-      clockEpochMs={Date.now()}
+      clockEpochMs={Date.now()} // eslint-disable-line react-hooks/purity -- one server clock snapshot for the shift pane
     />
   );
 }

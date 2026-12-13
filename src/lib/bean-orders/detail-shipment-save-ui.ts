@@ -14,7 +14,8 @@ export function shouldShowBeanOrderDetailShipmentSaveButton(input: {
 }
 
 export function getBeanOrderDetailShipmentSaveButtonLabel(
-  _fulfillmentStatus: 'pending' | 'shipped',
+  fulfillmentStatus: 'pending' | 'shipped',
 ): string {
+  void fulfillmentStatus;
   return 'อัปเดตการจัดส่ง';
 }
